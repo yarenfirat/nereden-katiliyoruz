@@ -507,9 +507,8 @@ body:not(.present) .only-present{display:none}
       return;
     }
     savedCity = selected;
-    $('analysis').hidden = false;
     $('saved').textContent = ' · kaydedildi';
-    setStatus('Kaydedildi. Değiştirmek istersen başka bir yer seçip tekrar kaydet.');
+    setStatus('Kaydedildi. Sonuçları birlikte ekranda inceleyeceğiz. Fikrini değiştirirsen başka bir yer seçip tekrar kaydet.');
     refresh();
   }
 
@@ -625,7 +624,7 @@ body:not(.present) .only-present{display:none}
     }
 
     if (selected && selected !== savedCity) pick(selected); // giriş bitmeden seçilmişse butonu aç
-    $('analysis').hidden = !(PRESENT || savedCity || !isOpen);
+    $('analysis').hidden = !(PRESENT || !isOpen); // katılımcı analizi oylama kapanınca görür
     await refresh();
     setStatus(PRESENT ? '' : 'Harita canlı güncelleniyor.');
 
