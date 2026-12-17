@@ -94,7 +94,6 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
 .kpi span{color:var(--muted);font-size:14px}
 .panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
 .panel{padding:18px 20px}
-.panel.wide{grid-column:1/-1}
 .panel h3{margin:0;font-size:18px;line-height:1.25}
 .panel .hint{margin:2px 0 10px;color:var(--muted);font-size:14px}
 .rrow{display:grid;grid-template-columns:10.5em minmax(0,1fr) 2.6em;gap:10px;align-items:center;width:100%;min-height:36px;padding:4px 6px;margin:2px 0;border:0;border-radius:8px;background:none;color:var(--ink);text-align:left;cursor:pointer;font-size:15px}
@@ -108,16 +107,12 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
 .split i{display:block;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:15px}
 .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
-#flow{width:100%;height:200px;display:block}
-#flow .ax text{font-size:12px;fill:var(--muted)}#flow .ax path,#flow .ax line{stroke:var(--line)}
 .il.dim{opacity:.22}.labels text.dim{opacity:0}.abroad g.dim{opacity:.3}
 .hl{fill:none;stroke:var(--brand-2);stroke-width:3;pointer-events:none}
 body:not(.present) .only-present{display:none}
 .insight{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:#fff4ec;font-size:15px;line-height:1.45}
 .insight:empty{display:none}
 .insight::before{content:"Ne görüyoruz? ";font-weight:700;color:#c2410c}
-.qs{margin:8px 0 0;padding-left:1.4em;display:grid;gap:10px;font-size:16px}
-.qs details{color:var(--muted);font-size:14px;margin-top:2px}.qs summary{cursor:pointer;color:var(--brand);font-weight:600}
 </style>
 </head>
 <body>
@@ -188,28 +183,6 @@ body:not(.present) .only-present{display:none}
         <div id="splitLegend" class="legend"></div>
         <p class="insight" id="sIns"></p>
       </div>
-      <div class="card panel wide only-present">
-        <h3>Katılım akışı</h3>
-        <p class="hint" id="flowHint">Dakika dakika toplam katılımcı</p>
-        <svg id="flow" role="img" aria-label="Zamana göre toplam katılımcı"></svg>
-        <p class="insight" id="fIns"></p>
-      </div>
-      <div class="card panel wide only-present">
-        <h3>Tartışma soruları</h3>
-        <p class="hint">Grafikleri gösterirken sınıfa sor. İpucunu cevaplardan sonra aç.</p>
-        <ol class="qs">
-          <li>En kalabalık bölge hangisi? Sizce neden orası?
-            <details><summary>İpucu</summary>Nüfus, üniversiteler ve iş olanakları büyük şehirlerde toplanıyor. Bu veri tek başına bunu kanıtlamaz, ama bir hipotez kurmamızı sağlar.</details></li>
-          <li>Bu verilerden çıkaramayacağımız bir sonuç söyleyin.
-            <details><summary>İpucu</summary>Kimin nerede doğduğunu bilmiyoruz; sadece şu an nerede yaşadığını biliyoruz. Bir grafiğin neyi göstermediğini bilmek de analizin parçası.</details></li>
-          <li>Haritada boş kalan iller bize ne anlatıyor, ne anlatmıyor?
-            <details><summary>İpucu</summary>"Oradan kimse yok" ile "oradan kimse ilgilenmiyor" aynı şey değil. Yokluk da bir veri, ama yorumlarken dikkat ister.</details></li>
-          <li>İki bölge arasında 1 kişilik farka güvenebilir miyiz?
-            <details><summary>İpucu</summary>Az sayıda katılımcıda küçük farklar tesadüf olabilir. Buna küçük örneklem sorunu denir.</details></li>
-          <li>Bu grafiklere hangi veriyi eklesek daha iyi yorum yapardık?
-            <details><summary>İpucu</summary>İl nüfusu. 4 kişi İstanbul için az, Bayburt için çok. Sayıyı nüfusa bölmeye oranlama (normalizasyon) denir.</details></li>
-        </ol>
-      </div>
     </div>
   </section>
 
@@ -254,7 +227,7 @@ body:not(.present) .only-present{display:none}
   let paths, labels, selLayer, pathGen, abroadG, hlLayer;
   const REGIONS = ['Marmara', 'Ege', 'Akdeniz', 'İç Anadolu', 'Karadeniz', 'Doğu Anadolu', 'Güneydoğu Anadolu'];
   const regionOf = new Map();       // il -> bölge (places tablosundan)
-  let activeRegion = null, timeline = [];
+  let activeRegion = null;
   const VALID = new Set();
 
   function setStatus(msg, err = false) {
@@ -423,36 +396,6 @@ body:not(.present) .only-present{display:none}
     $('sIns').textContent = !total ? ''
       : abroad ? `Yurt dışından ${abroad} kişi bağlanıyor: ${every(abroad)}. Online eğitim sayesinde sınıf ülke sınırlarını aşıyor.`
       : 'Herkes Türkiye\'den bağlanıyor.';
-
-    if (PRESENT) drawFlow();
-  }
-
-  function drawFlow() {
-    const svg = d3.select('#flow');
-    svg.selectAll('*').remove();
-    const W = $('flow').clientWidth || 600, H = 200, m = { t: 10, r: 12, b: 26, l: 34 };
-    if (timeline.length < 1) {
-      svg.append('text').attr('x', W / 2).attr('y', H / 2).attr('text-anchor', 'middle').attr('fill', 'var(--muted)').text('Veri bekleniyor');
-      $('fIns').textContent = '';
-      return;
-    }
-    let sum = 0;
-    const pts = timeline.map(d => ({ t: new Date(d.dakika), y: (sum += Number(d.n)) }));
-    if (pts.length === 1) pts.unshift({ t: new Date(pts[0].t - 60000), y: 0 });
-    const x = d3.scaleTime().domain(d3.extent(pts, d => d.t)).range([m.l, W - m.r]);
-    const y = d3.scaleLinear().domain([0, Math.max(3, sum)]).nice().range([H - m.b, m.t]);
-    svg.attr('viewBox', `0 0 ${W} ${H}`);
-    svg.append('path').datum(pts).attr('fill', '#dcecf4')
-      .attr('d', d3.area().x(d => x(d.t)).y0(H - m.b).y1(d => y(d.y)).curve(d3.curveStepAfter));
-    svg.append('path').datum(pts).attr('fill', 'none').attr('stroke', 'var(--brand)').attr('stroke-width', 2.5)
-      .attr('d', d3.line().x(d => x(d.t)).y(d => y(d.y)).curve(d3.curveStepAfter));
-    svg.append('g').attr('class', 'ax').attr('transform', `translate(0,${H - m.b})`)
-      .call(d3.axisBottom(x).ticks(d3.timeMinute.every(Math.max(1, Math.ceil((pts[pts.length - 1].t - pts[0].t) / 60000 / Math.max(2, Math.floor(W / 90)))))).tickFormat(d3.timeFormat('%H:%M')));
-    svg.append('g').attr('class', 'ax').attr('transform', `translate(${m.l},0)`)
-      .call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('d')));
-    $('flowHint').textContent = `Dakika dakika toplam katılımcı · ilk katılım ${d3.timeFormat('%H:%M')(pts[0].t)}`;
-    const peak = timeline.reduce((a, d) => Number(d.n) > Number(a.n) ? d : a, timeline[0]);
-    $('fIns').textContent = `En yoğun dakika ${d3.timeFormat('%H:%M')(new Date(peak.dakika))}: o dakikada ${peak.n} kişi katıldı.`;
   }
 
   function setRegion(r) {
@@ -517,10 +460,6 @@ body:not(.present) .only-present{display:none}
     const { data, error } = await sb.rpc('cohort_counts', { p_cohort: COHORT });
     if (error) { setStatus('Sayılar alınamadı: ' + error.message, true); return; }
     counts = new Map(data.filter(r => VALID.has(r.city)).map(r => [r.city, Number(r.n)]));
-    if (PRESENT) {
-      const t = await sb.rpc('cohort_timeline', { p_cohort: COHORT });
-      timeline = t.error ? [] : t.data;
-    }
     paint();
   }
   let timer = null;
@@ -581,7 +520,6 @@ body:not(.present) .only-present{display:none}
       $('top10').addEventListener(ev, e => { const r = fn(e); hlCity(r ? r.dataset.c : null); });
     $('top10').addEventListener('pointerleave', () => hlCity(null));
     $('top10').addEventListener('focusout', () => hlCity(null));
-    new ResizeObserver(() => { if (PRESENT && !$('analysis').hidden) drawFlow(); }).observe($('flow'));
 
     if (!window.d3) { setStatus('Harita kütüphanesi yüklenemedi. İnternet bağlantını kontrol et.', true); return; }
     let gj;
