@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nereden katılıyoruz?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f8fb;--card:#fff;--ink:#0b1f3a;--muted:#5b6b82;--line:#dbe5ef;--brand:#1f4f9c;--brand-2:#08306b;--accent:#f97316;--ok:#15803d;--radius:18px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input{font:inherit}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- üst bant */
+.top{background:var(--brand-2);color:#fff;padding:20px clamp(16px,4vw,40px);display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.top h1{margin:0;font-size:clamp(24px,4vw,40px);line-height:1.08;font-weight:800;letter-spacing:-.01em}
+.top p{margin:6px 0 0;color:#c9d9f2}
+.total{display:flex;align-items:baseline;gap:8px}
+.total b{font-size:clamp(32px,5vw,56px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.total span{color:#c9d9f2}
+
+/* ---------- yerleşim */
+main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;display:grid;gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+.mapwrap{position:relative;padding:12px}
+#map{width:100%;height:auto;display:block;touch-action:manipulation}
+.il{stroke:#fff;stroke-width:.9;cursor:pointer;transition:fill .4s}
+.il:hover{stroke:var(--brand-2);stroke-width:1.6}
+.il:focus-visible{outline:none;stroke:var(--accent);stroke-width:2.5}
+.present .il{cursor:default}
+.sel{fill:none;stroke:var(--accent);stroke-width:3.5;stroke-linejoin:round;pointer-events:none}
+.labels text{pointer-events:none;font-weight:700;font-variant-numeric:tabular-nums;paint-order:stroke}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;padding:6px 10px;border-radius:8px;font-size:14px;white-space:nowrap;transform:translate(-50%,-130%)}
+.status{margin:8px 4px 0;color:var(--muted);font-size:14px;min-height:1.5em}
+.status.err{color:#b91c1c;font-weight:600}
+
+/* ---------- seçim alanı */
+.picker{padding:16px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.picker .lbl{font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--accent);background:#fff4ec;font-weight:600}
+.search{flex:1 1 220px;display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.search input{min-height:44px;font-size:16px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;color:var(--ink);background:#fff}
+.chip:focus-visible,.search input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* ---------- alt kaydet çubuğu */
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px clamp(16px,4vw,40px) calc(12px + env(safe-area-inset-bottom));display:flex;gap:16px;align-items:center;justify-content:space-between;box-shadow:0 -8px 24px rgba(11,31,58,.08)}
+.bar .you{font-size:15px;color:var(--muted)}
+.bar .you b{display:block;font-size:20px;color:var(--ink)}
+.bar .you small{color:var(--ok);font-weight:600}
+#save{min-height:48px;padding:10px 28px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;font-size:17px;cursor:pointer}
+#save:disabled{background:#cbd5e1;cursor:not-allowed}
+
+/* ---------- sunum ekranı */
+.present main{max-width:none;grid-template-columns:minmax(0,1fr) 340px;padding-bottom:24px;align-items:start}
+.side{padding:20px;display:grid;gap:18px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats div{background:var(--bg);border-radius:12px;padding:12px}
+.stats b{display:block;font-size:40px;line-height:1;font-weight:800;color:var(--brand-2);font-variant-numeric:tabular-nums}
+.stats span{color:var(--muted);font-size:14px}
+.join{display:flex;gap:14px;align-items:center}
+#qr{width:120px;flex:none;background:#fff;padding:6px;border:1px solid var(--line);border-radius:10px}
+#qr svg{display:block;width:100%;height:auto}
+.join a{color:var(--brand);font-weight:600;word-break:break-all;font-size:14px}
+.side h3{margin:0 0 6px;font-size:16px}
+.row{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:8px;align-items:center;margin:6px 0;font-size:15px}
+.row b{text-align:right;font-variant-numeric:tabular-nums}
+.row .track{display:flex;flex-direction:column;gap:3px}
+.row i{display:block;height:8px;border-radius:4px;background:var(--brand)}
+.row small{color:var(--muted)}
+.all{max-height:260px;overflow:auto}
+.ghost{min-height:44px;padding:8px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;font-weight:600}
+.empty{color:var(--muted);font-size:14px;margin:0}
+@media (max-width:980px){.present main{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div>
+    <h1 id="title">Nereden katılıyoruz?</h1>
+    <p id="sub">Haritada yaşadığın ile dokun, sonra Kaydet'e bas.</p>
+  </div>
+  <div class="total"><b id="total">0</b><span>katılımcı</span></div>
+</header>
+
+<main>
+  <section class="card mapwrap">
+    <svg id="map" viewBox="0 0 1000 450" role="img" aria-label="Türkiye il haritası"></svg>
+    <div id="tip" class="tip" hidden></div>
+    <p id="status" class="status" role="status">Harita yükleniyor…</p>
+  </section>
+
+  <aside id="side" class="card side" hidden>
+    <div class="stats">
+      <div><b id="sCities">0</b><span>farklı il</span></div>
+      <div><b id="sAbroad">0</b><span>yurt dışından</span></div>
+    </div>
+    <div class="join">
+      <div id="qr" aria-hidden="true"></div>
+      <div><span class="empty">Katılmak için okut ya da aç</span><br><a id="joinUrl" href="#"></a></div>
+    </div>
+    <div><h3>En çok katılım</h3><div id="top"></div></div>
+    <div><h3>Yurt dışı</h3><div id="abroadList"></div></div>
+    <details><summary><b>Tüm iller</b></summary><div id="all" class="all"></div></details>
+    <button id="csv" class="ghost" type="button">CSV indir</button>
+  </aside>
+
+  <section id="picker" class="card picker">
+    <span class="lbl">Yurt dışındayım:</span>
+    <div class="chips" id="chips"></div>
+    <label class="search">Haritada bulamadın mı? İl adını yaz
+      <input id="search" list="cityList" autocomplete="off" placeholder="ör. Kilis">
+    </label>
+    <datalist id="cityList"></datalist>
+  </section>
+</main>
+
+<div id="bar" class="bar">
+  <div class="you">Seçimin <b id="choice">Henüz seçmedin</b><small id="saved"></small></div>
+  <button id="save" type="button" disabled>Kaydet</button>
+</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+  const CFG = window.HARITA_CONFIG || {};
+  const qs = new URLSearchParams(location.search);
+  const COHORT = (qs.get('c') || CFG.defaultCohort || 'DA12').slice(0, 20);
+  const PRESENT = qs.get('view') === 'sunum';
+
+  const ABROAD = [
+    ['Yurt dışı · ABD', 'ABD'],
+    ['Yurt dışı · Birleşik Krallık', 'Birleşik Krallık'],
+    ['Yurt dışı · Avrupa', 'Avrupa'],
+  ];
+  const NAME_FIX = { Afyon: 'Afyonkarahisar' };
+  const SCALE = ['#dcecf4', '#8fd0df', '#5fa8d3', '#2f7dbb', '#1f4f9c', '#08306b'];
+  const GEO_URLS = [
+    'tr-cities.json',
+    'https://cdn.jsdelivr.net/gh/cihadturhan/tr-geojson@master/geo/tr-cities-utf8.json',
+  ];
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const trSort = (a, b) => a.localeCompare(b, 'tr');
+
+  let sb = null, uid = null, isOpen = true;
+  let counts = new Map();
+  let selected = null, savedCity = null;
+  let cityNames = [], featureByName = new Map();
+  let paths, labels, selLayer, pathGen;
+  const VALID = new Set();
+
+  function setStatus(msg, err = false) {
+    const s = $('status');
+    s.textContent = msg;
+    s.classList.toggle('err', err);
+  }
+
+  // ---------- harita
+  async function loadGeo() {
+    for (const u of GEO_URLS) {
+      try { const r = await fetch(u); if (r.ok) return await r.json(); } catch (e) { /* sıradaki */ }
+    }
+    throw new Error('geojson');
+  }
+
+  // d3 halkaların saat yönünde olmasını ister; ters olan poligonları çevir
+  function rewind(f) {
+    const fix = rings => d3.geoArea({ type: 'Polygon', coordinates: rings }) > 2 * Math.PI
+      ? rings.map(r => r.slice().reverse()) : rings;
+    const g = f.geometry;
+    if (g.type === 'Polygon') g.coordinates = fix(g.coordinates);
+    else if (g.type === 'MultiPolygon') g.coordinates = g.coordinates.map(fix);
+  }
+
+  function drawMap(gj) {
+    gj.features.forEach(f => {
+      const n = f.properties.name;
+      f.properties.name = NAME_FIX[n] || n;
+      rewind(f);
+      featureByName.set(f.properties.name, f);
+    });
+    cityNames = [...featureByName.keys()].sort(trSort);
+    cityNames.forEach(n => VALID.add(n));
+    ABROAD.forEach(([n]) => VALID.add(n));
+
+    const svg = d3.select('#map');
+    const proj = d3.geoMercator().fitExtent([[8, 8], [992, 442]], gj);
+    pathGen = d3.geoPath(proj);
+
+    paths = svg.append('g').selectAll('path').data(gj.features).join('path')
+      .attr('class', 'il').attr('d', pathGen)
+      .attr('aria-label', d => d.properties.name)
+      .attr('tabindex', PRESENT ? null : 0)
+      .attr('role', PRESENT ? null : 'button')
+      .on('click', (e, d) => pick(d.properties.name))
+      .on('keydown', (e, d) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(d.properties.name); } })
+      .on('pointermove', (e, d) => showTip(e, d.properties.name))
+      .on('pointerleave', hideTip);
+
+    selLayer = svg.append('path').attr('class', 'sel');
+
+    labels = svg.append('g').attr('class', 'labels').selectAll('text').data(gj.features).join('text')
+      .attr('transform', d => `translate(${pathGen.centroid(d)})`)
+      .attr('text-anchor', 'middle').attr('dy', '0.35em');
+    // etiketler ekranda ~12–15px kalsın (viewBox 1000 birim genişliğinde)
+    const fit = () => {
+      const w = document.getElementById('map').clientWidth || 1000;
+      labels.attr('font-size', Math.max(14, Math.min(30, (PRESENT ? 15 : 12) * 1000 / w)));
+    };
+    const ro = new ResizeObserver(fit); ro.observe(document.getElementById('map'));
+    fit();
+
+    $('cityList').innerHTML = cityNames.map(n => `<option value="${esc(n)}">`).join('');
+  }
+
+  function paint() {
+    const n = c => counts.get(c) || 0;
+    const max = Math.max(3, ...cityNames.map(n));
+    const color = d3.scaleSequential(d3.interpolateRgbBasis(SCALE)).domain([0, max]);
+    paths.attr('fill', d => color(n(d.properties.name)));
+    labels
+      .text(d => n(d.properties.name) || '')
+      .attr('fill', d => n(d.properties.name) > max * 0.45 ? '#fff' : '#0b1f3a');
+
+    const total = [...counts.values()].reduce((a, b) => a + b, 0);
+    $('total').textContent = total;
+    if (PRESENT) renderSide(total);
+  }
+
+  function showTip(e, name) {
+    const box = document.querySelector('.mapwrap').getBoundingClientRect();
+    const t = $('tip');
+    t.textContent = `${name} · ${counts.get(name) || 0} kişi`;
+    t.style.left = (e.clientX - box.left) + 'px';
+    t.style.top = (e.clientY - box.top) + 'px';
+    t.hidden = false;
+  }
+  function hideTip() { $('tip').hidden = true; }
+
+  // ---------- seçim
+  function pick(name) {
+    if (PRESENT || !isOpen || !VALID.has(name)) return;
+    selected = name;
+    $('choice').textContent = name;
+    const f = featureByName.get(name);
+    selLayer.attr('d', f ? pathGen(f) : null);
+    if (f) selLayer.raise();
+    document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === name));
+    $('search').value = f ? name : '';
+    $('saved').textContent = name === savedCity ? ' · kaydedildi' : '';
+    $('save').disabled = !uid || name === savedCity;
+  }
+
+  async function save() {
+    if (!selected || !uid) return;
+    const btn = $('save');
+    btn.disabled = true; btn.textContent = 'Kaydediliyor…';
+    const { error } = await sb.from('city_votes')
+      .upsert({ cohort: COHORT, voter_id: uid, city: selected }, { onConflict: 'cohort,voter_id' });
+    btn.textContent = 'Kaydet';
+    if (error) {
+      setStatus('Kaydedilemedi: ' + error.message, true);
+      btn.disabled = false;
+      return;
+    }
+    savedCity = selected;
+    $('saved').textContent = ' · kaydedildi';
+    setStatus('Kaydedildi. Değiştirmek istersen başka bir yer seçip tekrar kaydet.');
+    refresh();
+  }
+
+  // ---------- veri
+  async function refresh() {
+    const { data, error } = await sb.rpc('cohort_counts', { p_cohort: COHORT });
+    if (error) { setStatus('Sayılar alınamadı: ' + error.message, true); return; }
+    counts = new Map(data.filter(r => VALID.has(r.city)).map(r => [r.city, Number(r.n)]));
+    paint();
+  }
+  let timer = null;
+  const queueRefresh = () => { clearTimeout(timer); timer = setTimeout(refresh, 400); };
+
+  // ---------- sunum paneli
+  function rows(items, total) {
+    if (!items.length) return '<p class="empty">Henüz yok</p>';
+    const mx = Math.max(...items.map(x => x[1]));
+    return items.map(([name, k]) =>
+      `<div class="row"><b>${k}</b><div class="track"><span>${esc(name)} <small>%${Math.round(100 * k / Math.max(total, 1))}</small></span><i style="width:${Math.max(4, 100 * k / mx)}%"></i></div></div>`
+    ).join('');
+  }
+  function renderSide(total) {
+    const tr = cityNames.filter(c => counts.get(c)).map(c => [c, counts.get(c)]).sort((a, b) => b[1] - a[1] || trSort(a[0], b[0]));
+    const ab = ABROAD.map(([k, short]) => [short, counts.get(k) || 0]).filter(x => x[1]);
+    $('sAbroad').textContent = ab.reduce((a, x) => a + x[1], 0);
+    $('sCities').textContent = tr.length;
+    $('top').innerHTML = rows(tr.slice(0, 5), total);
+    $('abroadList').innerHTML = rows(ab, total);
+    $('all').innerHTML = rows(tr, total);
+  }
+  function makeQR() {
+    const url = location.origin + location.pathname + '?c=' + encodeURIComponent(COHORT);
+    const a = $('joinUrl');
+    a.href = url; a.textContent = url.replace(/^https?:\/\//, '');
+    if (window.qrcode) {
+      const q = qrcode(0, 'M'); q.addData(url); q.make();
+      $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+    } else $('qr').hidden = true;
+  }
+  function downloadCsv() {
+    const all = [...cityNames, ...ABROAD.map(x => x[0])].map(c => [c, counts.get(c) || 0]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+    const csv = '\ufeffsehir,kisi\n' + all.map(([c, k]) => `"${c}",${k}`).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `${COHORT}_sehirler.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // ---------- başlat
+  async function init() {
+    document.body.classList.toggle('present', PRESENT);
+    $('side').hidden = !PRESENT;
+    $('picker').hidden = PRESENT;
+    $('bar').hidden = PRESENT;
+    if (PRESENT) { $('sub').textContent = 'Canlı sonuçlar'; makeQR(); }
+
+    $('chips').innerHTML = ABROAD.map(([v, short]) =>
+      `<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="false">${esc(short)}</button>`).join('');
+    $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) pick(b.dataset.v); });
+    $('search').addEventListener('change', e => { if (featureByName.has(e.target.value)) pick(e.target.value); });
+    $('save').addEventListener('click', save);
+    $('csv').addEventListener('click', downloadCsv);
+
+    if (!window.d3) { setStatus('Harita kütüphanesi yüklenemedi. İnternet bağlantını kontrol et.', true); return; }
+    let gj;
+    try { gj = await loadGeo(); } catch (e) { setStatus('Harita dosyası yüklenemedi.', true); return; }
+    drawMap(gj);
+    paint();
+
+    if (!CFG.supabaseUrl || !CFG.supabaseKey || !window.supabase) {
+      setStatus('Bağlantı ayarları eksik (config.js).', true); return;
+    }
+    sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
+
+    let { data: { session } } = await sb.auth.getSession();
+    if (!session) {
+      const r = await sb.auth.signInAnonymously();
+      if (r.error) { setStatus('Giriş yapılamadı: ' + r.error.message, true); return; }
+      session = r.data.session;
+    }
+    uid = session.user.id;
+
+    const { data: co, error: coErr } = await sb.from('cohorts').select('title,is_open').eq('code', COHORT).maybeSingle();
+    if (coErr || !co) { setStatus(`"${COHORT}" adlı bir oturum bulunamadı.`, true); return; }
+    $('title').textContent = co.title;
+    document.title = co.title;
+    isOpen = co.is_open;
+
+    if (!PRESENT) {
+      if (!isOpen) {
+        $('picker').hidden = true; $('bar').hidden = true;
+        $('sub').textContent = 'Bu oturum oylamaya kapandı. Sonuçlar aşağıda.';
+      } else {
+        const { data: mine } = await sb.from('city_votes').select('city').eq('cohort', COHORT).eq('voter_id', uid).maybeSingle();
+        if (mine && VALID.has(mine.city)) { savedCity = mine.city; pick(mine.city); }
+      }
+    }
+
+    if (selected && selected !== savedCity) pick(selected); // giriş bitmeden seçilmişse butonu aç
+    await refresh();
+    setStatus(PRESENT ? '' : 'Harita canlı güncelleniyor.');
+
+    sb.channel('votes-' + COHORT)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'city_votes', filter: 'cohort=eq.' + COHORT }, queueRefresh)
+      .subscribe();
+    setInterval(refresh, PRESENT ? 10000 : 20000); // realtime kopsa da güncel kalsın
+  }
+
+  init();
+}
+</script>
+</body>
+</html>
