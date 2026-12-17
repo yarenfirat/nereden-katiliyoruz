@@ -31,9 +31,14 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
 #map{width:100%;height:auto;display:block;touch-action:manipulation}
 .il{stroke:#fff;stroke-width:.9;cursor:pointer;transition:fill .4s}
 .il:hover{stroke:var(--brand-2);stroke-width:1.6}
-.il:focus-visible{outline:none;stroke:var(--accent);stroke-width:2.5}
+.il:focus{outline:none}
+.il:focus-visible{stroke:var(--accent);stroke-width:2.5}
 .present .il{cursor:default}
 .sel{fill:none;stroke:var(--accent);stroke-width:3.5;stroke-linejoin:round;pointer-events:none}
+.abroad g{cursor:pointer}.present .abroad g{cursor:default}
+.abroad text{pointer-events:none;font-weight:700;font-size:24px}
+.abroad g:focus{outline:none}.abroad g:focus-visible rect{stroke:var(--accent);stroke-width:3.5}
+.chip b{display:inline-block;min-width:1.6em;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--bg);font-variant-numeric:tabular-nums}
 .labels text{pointer-events:none;font-weight:700;font-variant-numeric:tabular-nums;paint-order:stroke}
 .tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;padding:6px 10px;border-radius:8px;font-size:14px;white-space:nowrap;transform:translate(-50%,-130%)}
 .status{margin:8px 4px 0;color:var(--muted);font-size:14px;min-height:1.5em}
@@ -92,7 +97,7 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
 
 <main>
   <section class="card mapwrap">
-    <svg id="map" viewBox="0 0 1000 450" role="img" aria-label="Türkiye il haritası"></svg>
+    <svg id="map" viewBox="0 0 1000 530" role="img" aria-label="Türkiye il haritası"></svg>
     <div id="tip" class="tip" hidden></div>
     <p id="status" class="status" role="status">Harita yükleniyor…</p>
   </section>
@@ -158,7 +163,7 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
   let counts = new Map();
   let selected = null, savedCity = null;
   let cityNames = [], featureByName = new Map();
-  let paths, labels, selLayer, pathGen;
+  let paths, labels, selLayer, pathGen, abroadG;
   const VALID = new Set();
 
   function setStatus(msg, err = false) {
@@ -222,6 +227,19 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
     const ro = new ResizeObserver(fit); ro.observe(document.getElementById('map'));
     fit();
 
+    // yurt dışı: haritanın altında üç kutu, iller gibi renklenir ve tıklanır
+    abroadG = svg.append('g').attr('class', 'abroad').selectAll('g').data(ABROAD).join('g')
+      .attr('transform', (d, i) => `translate(${30 + i * 320},466)`)
+      .attr('tabindex', PRESENT ? null : 0)
+      .attr('role', PRESENT ? null : 'button')
+      .attr('aria-label', d => d[0])
+      .on('click', (e, d) => pick(d[0]))
+      .on('keydown', (e, d) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(d[0]); } })
+      .on('pointermove', (e, d) => showTip(e, d[0]))
+      .on('pointerleave', hideTip);
+    abroadG.append('rect').attr('width', 300).attr('height', 56).attr('rx', 28);
+    abroadG.append('text').attr('x', 150).attr('y', 28).attr('dy', '0.35em').attr('text-anchor', 'middle');
+
     $('cityList').innerHTML = cityNames.map(n => `<option value="${esc(n)}">`).join('');
   }
 
@@ -234,9 +252,23 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
       .text(d => n(d.properties.name) || '')
       .attr('fill', d => n(d.properties.name) > max * 0.45 ? '#fff' : '#0b1f3a');
 
+    abroadG.select('rect').attr('fill', d => color(n(d[0])));
+    abroadG.select('text')
+      .text(d => `${d[1]} · ${n(d[0])}`)
+      .attr('fill', d => n(d[0]) > max * 0.45 ? '#fff' : '#0b1f3a');
+    markAbroad();
+    document.querySelectorAll('.chip').forEach(b => { b.querySelector('b').textContent = n(b.dataset.v); });
+
     const total = [...counts.values()].reduce((a, b) => a + b, 0);
     $('total').textContent = total;
     if (PRESENT) renderSide(total);
+  }
+
+  function markAbroad() {
+    if (!abroadG) return;
+    abroadG.select('rect')
+      .attr('stroke', d => d[0] === selected ? 'var(--accent)' : '#b9cde0')
+      .attr('stroke-width', d => d[0] === selected ? 4 : 1.5);
   }
 
   function showTip(e, name) {
@@ -258,6 +290,7 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
     selLayer.attr('d', f ? pathGen(f) : null);
     if (f) selLayer.raise();
     document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === name));
+    markAbroad();
     $('search').value = f ? name : '';
     $('saved').textContent = name === savedCity ? ' · kaydedildi' : '';
     $('save').disabled = !uid || name === savedCity;
@@ -336,7 +369,7 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
     if (PRESENT) { $('sub').textContent = 'Canlı sonuçlar'; makeQR(); }
 
     $('chips').innerHTML = ABROAD.map(([v, short]) =>
-      `<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="false">${esc(short)}</button>`).join('');
+      `<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="false">${esc(short)}<b>0</b></button>`).join('');
     $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) pick(b.dataset.v); });
     $('search').addEventListener('change', e => { if (featureByName.has(e.target.value)) pick(e.target.value); });
     $('save').addEventListener('click', save);
@@ -362,7 +395,8 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
     uid = session.user.id;
 
     const { data: co, error: coErr } = await sb.from('cohorts').select('title,is_open').eq('code', COHORT).maybeSingle();
-    if (coErr || !co) { setStatus(`"${COHORT}" adlı bir oturum bulunamadı.`, true); return; }
+    if (coErr) { setStatus('Oturum okunamadı: ' + coErr.message, true); return; }
+    if (!co) { setStatus(`"${COHORT}" adlı bir oturum bulunamadı.`, true); return; }
     $('title').textContent = co.title;
     document.title = co.title;
     isOpen = co.is_open;
