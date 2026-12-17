@@ -83,6 +83,36 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
 .ghost{min-height:44px;padding:8px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;font-weight:600}
 .empty{color:var(--muted);font-size:14px;margin:0}
 @media (max-width:980px){.present main{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- analiz */
+.analysis{display:grid;gap:16px}
+.present .analysis{grid-column:1/-1}
+.analysis>h2{margin:8px 0 0;font-size:clamp(22px,3vw,30px);line-height:1.15}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi{padding:16px}
+.kpi b{display:block;font-size:clamp(30px,4vw,44px);line-height:1;font-weight:800;color:var(--brand-2);font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:14px}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.panel{padding:18px 20px}
+.panel.wide{grid-column:1/-1}
+.panel h3{margin:0;font-size:18px;line-height:1.25}
+.panel .hint{margin:2px 0 10px;color:var(--muted);font-size:14px}
+.rrow{display:grid;grid-template-columns:10.5em minmax(0,1fr) 2.6em;gap:10px;align-items:center;width:100%;min-height:36px;padding:4px 6px;margin:2px 0;border:0;border-radius:8px;background:none;color:var(--ink);text-align:left;cursor:pointer;font-size:15px}
+.rrow:hover,.rrow[aria-pressed=true]{background:var(--bg)}
+.rrow[aria-pressed=true] span{font-weight:700}
+.rrow i{display:block;height:12px;border-radius:6px;background:var(--brand)}
+.rrow i.z{background:var(--line)}
+.rrow b{text-align:right;font-variant-numeric:tabular-nums}
+.rrow.static{cursor:default}
+.split{display:flex;height:28px;border-radius:8px;overflow:hidden;background:var(--line)}
+.split i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:15px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+#flow{width:100%;height:200px;display:block}
+#flow .ax text{font-size:12px;fill:var(--muted)}#flow .ax path,#flow .ax line{stroke:var(--line)}
+.il.dim{opacity:.22}.labels text.dim{opacity:0}.abroad g.dim{opacity:.3}
+.hl{fill:none;stroke:var(--brand-2);stroke-width:3;pointer-events:none}
+body:not(.present) .only-present{display:none}
 </style>
 </head>
 <body>
@@ -125,6 +155,39 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
     </label>
     <datalist id="cityList"></datalist>
   </section>
+  <section id="analysis" class="analysis" hidden>
+    <h2 id="aTitle">Sonuçlar</h2>
+    <div class="kpis">
+      <div class="card kpi"><b id="kTotal">0</b><span>katılımcı</span></div>
+      <div class="card kpi"><b id="kCities">0</b><span>farklı il</span></div>
+      <div class="card kpi"><b id="kCover">%0</b><span>81 ilin temsil edilen kısmı</span></div>
+      <div class="card kpi"><b id="kAbroad">0</b><span>yurt dışından</span></div>
+    </div>
+    <div class="panels">
+      <div class="card panel">
+        <h3 id="rTitle">Bölgelere göre</h3>
+        <p class="hint">Bir bölgeye dokun, haritada vurgulansın.</p>
+        <div id="regions"></div>
+      </div>
+      <div class="card panel only-present">
+        <h3>En çok katılım olan 10 il</h3>
+        <p class="hint">Üzerine gel, haritada yansın.</p>
+        <div id="top10"></div>
+      </div>
+      <div class="card panel">
+        <h3 id="sTitle">Türkiye / yurt dışı</h3>
+        <p class="hint">Katılımcıların nereden bağlandığı</p>
+        <div id="split" class="split"></div>
+        <div id="splitLegend" class="legend"></div>
+      </div>
+      <div class="card panel wide only-present">
+        <h3>Katılım akışı</h3>
+        <p class="hint" id="flowHint">Dakika dakika toplam katılımcı</p>
+        <svg id="flow" role="img" aria-label="Zamana göre toplam katılımcı"></svg>
+      </div>
+    </div>
+  </section>
+
 </main>
 
 <div id="bar" class="bar">
@@ -163,7 +226,10 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
   let counts = new Map();
   let selected = null, savedCity = null;
   let cityNames = [], featureByName = new Map();
-  let paths, labels, selLayer, pathGen, abroadG;
+  let paths, labels, selLayer, pathGen, abroadG, hlLayer;
+  const REGIONS = ['Marmara', 'Ege', 'Akdeniz', 'İç Anadolu', 'Karadeniz', 'Doğu Anadolu', 'Güneydoğu Anadolu'];
+  const regionOf = new Map();       // il -> bölge (places tablosundan)
+  let activeRegion = null, timeline = [];
   const VALID = new Set();
 
   function setStatus(msg, err = false) {
@@ -215,6 +281,7 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
       .on('pointerleave', hideTip);
 
     selLayer = svg.append('path').attr('class', 'sel');
+    hlLayer = svg.append('path').attr('class', 'hl');
 
     labels = svg.append('g').attr('class', 'labels').selectAll('text').data(gj.features).join('text')
       .attr('transform', d => `translate(${pathGen.centroid(d)})`)
@@ -227,7 +294,7 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
     const ro = new ResizeObserver(fit); ro.observe(document.getElementById('map'));
     fit();
 
-    // yurt dışı: haritanın altında üç küçük kutu, iller gibi renklenir ve tıklanır
+    // yurt dışı: haritanın altında üç kutu, iller gibi renklenir ve tıklanır
     abroadG = svg.append('g').attr('class', 'abroad').selectAll('g').data(ABROAD).join('g')
       .attr('transform', (d, i) => `translate(${261 + i * 164},452)`)
       .attr('tabindex', PRESENT ? null : 0)
@@ -263,6 +330,7 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
     const total = [...counts.values()].reduce((a, b) => a + b, 0);
     $('total').textContent = total;
     if (PRESENT) renderSide(total);
+    renderAnalysis(total);
   }
 
   function markAbroad() {
@@ -270,6 +338,92 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
     abroadG.select('rect')
       .attr('stroke', d => d[0] === selected ? 'var(--accent)' : '#b9cde0')
       .attr('stroke-width', d => d[0] === selected ? 2.5 : 1);
+  }
+
+  // ---------- analiz
+  function renderAnalysis(total) {
+    if ($('analysis').hidden) return;
+    const n = c => counts.get(c) || 0;
+    const trCities = cityNames.filter(c => n(c));
+    const abroad = ABROAD.reduce((a, [k]) => a + n(k), 0);
+    const tr = total - abroad;
+
+    $('kTotal').textContent = total;
+    $('kCities').textContent = trCities.length;
+    $('kCover').textContent = '%' + Math.round(100 * trCities.length / 81);
+    $('kAbroad').textContent = abroad;
+    $('aTitle').textContent = total
+      ? `${total} kişi, ${trCities.length} farklı ilden${abroad ? ' ve yurt dışından' : ''} katılıyor`
+      : 'Sonuçlar ilk katılımla birlikte burada belirecek';
+
+    // bölgeler
+    if (regionOf.size) {
+      const reg = REGIONS.map(r => [r, cityNames.filter(c => regionOf.get(c) === r).reduce((a, c) => a + n(c), 0)]);
+      reg.push(['Yurt dışı', abroad]);
+      reg.sort((a, b) => b[1] - a[1]);
+      const mx = Math.max(1, reg[0][1]);
+      $('rTitle').textContent = reg[0][1] ? `En çok katılım ${reg[0][0]}${reg[0][0] === 'Yurt dışı' ? '' : ' bölgesinden'}` : 'Bölgelere göre';
+      $('regions').innerHTML = reg.map(([r, k]) =>
+        `<button type="button" class="rrow" data-r="${esc(r)}" aria-pressed="${r === activeRegion}"><span>${esc(r)}</span><i class="${k ? '' : 'z'}" style="width:${k ? Math.max(3, 100 * k / mx) : 100}%"></i><b>${k}</b></button>`).join('');
+    } else {
+      $('regions').innerHTML = '<p class="empty">Bölge bilgisi yok: <code>003_harita_analiz.sql</code> dosyasını çalıştır.</p>';
+    }
+
+    // ilk 10 il
+    if (PRESENT) {
+      const top = trCities.map(c => [c, n(c)]).sort((a, b) => b[1] - a[1] || trSort(a[0], b[0])).slice(0, 10);
+      const mx = Math.max(1, ...top.map(x => x[1]));
+      $('top10').innerHTML = top.length ? top.map(([c, k]) =>
+        `<div class="rrow static" tabindex="0" data-c="${esc(c)}"><span>${esc(c)}</span><i style="width:${Math.max(3, 100 * k / mx)}%"></i><b>${k}</b></div>`).join('')
+        : '<p class="empty">Henüz yok</p>';
+    }
+
+    // Türkiye / yurt dışı
+    const parts = [['Türkiye', tr, 'var(--brand)'], ...ABROAD.map(([k, s], i) => [s, n(k), ['#f97316', '#fb923c', '#fdba74'][i]])].filter(x => x[1]);
+    $('sTitle').textContent = total ? `Türkiye'den katılım: %${Math.round(100 * tr / total)}` : 'Türkiye / yurt dışı';
+    $('split').innerHTML = parts.map(([l, k, c]) => `<i style="width:${100 * k / Math.max(total, 1)}%;background:${c}" title="${esc(l)}: ${k}"></i>`).join('');
+    $('splitLegend').innerHTML = parts.map(([l, k, c]) => `<span style="--c:${c}">${esc(l)} · ${k} (%${Math.round(100 * k / Math.max(total, 1))})</span>`).join('');
+
+    if (PRESENT) drawFlow();
+  }
+
+  function drawFlow() {
+    const svg = d3.select('#flow');
+    svg.selectAll('*').remove();
+    const W = $('flow').clientWidth || 600, H = 200, m = { t: 10, r: 12, b: 26, l: 34 };
+    if (timeline.length < 1) {
+      svg.append('text').attr('x', W / 2).attr('y', H / 2).attr('text-anchor', 'middle').attr('fill', 'var(--muted)').text('Veri bekleniyor');
+      return;
+    }
+    let sum = 0;
+    const pts = timeline.map(d => ({ t: new Date(d.dakika), y: (sum += Number(d.n)) }));
+    if (pts.length === 1) pts.unshift({ t: new Date(pts[0].t - 60000), y: 0 });
+    const x = d3.scaleTime().domain(d3.extent(pts, d => d.t)).range([m.l, W - m.r]);
+    const y = d3.scaleLinear().domain([0, Math.max(3, sum)]).nice().range([H - m.b, m.t]);
+    svg.attr('viewBox', `0 0 ${W} ${H}`);
+    svg.append('path').datum(pts).attr('fill', '#dcecf4')
+      .attr('d', d3.area().x(d => x(d.t)).y0(H - m.b).y1(d => y(d.y)).curve(d3.curveStepAfter));
+    svg.append('path').datum(pts).attr('fill', 'none').attr('stroke', 'var(--brand)').attr('stroke-width', 2.5)
+      .attr('d', d3.line().x(d => x(d.t)).y(d => y(d.y)).curve(d3.curveStepAfter));
+    svg.append('g').attr('class', 'ax').attr('transform', `translate(0,${H - m.b})`)
+      .call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 110))).tickFormat(d3.timeFormat('%H:%M')));
+    svg.append('g').attr('class', 'ax').attr('transform', `translate(${m.l},0)`)
+      .call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('d')));
+    $('flowHint').textContent = `Dakika dakika toplam katılımcı · ilk katılım ${d3.timeFormat('%H:%M')(pts[0].t)}`;
+  }
+
+  function setRegion(r) {
+    activeRegion = activeRegion === r ? null : r;
+    const off = name => activeRegion && (activeRegion === 'Yurt dışı' || regionOf.get(name) !== activeRegion);
+    paths.classed('dim', d => off(d.properties.name));
+    labels.classed('dim', d => off(d.properties.name));
+    abroadG.classed('dim', () => activeRegion && activeRegion !== 'Yurt dışı');
+    document.querySelectorAll('#regions .rrow').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === activeRegion));
+  }
+  function hlCity(name) {
+    const f = name && featureByName.get(name);
+    hlLayer.attr('d', f ? pathGen(f) : null);
+    if (f) hlLayer.raise();
   }
 
   function showTip(e, name) {
@@ -310,6 +464,7 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
       return;
     }
     savedCity = selected;
+    $('analysis').hidden = false;
     $('saved').textContent = ' · kaydedildi';
     setStatus('Kaydedildi. Değiştirmek istersen başka bir yer seçip tekrar kaydet.');
     refresh();
@@ -320,6 +475,10 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
     const { data, error } = await sb.rpc('cohort_counts', { p_cohort: COHORT });
     if (error) { setStatus('Sayılar alınamadı: ' + error.message, true); return; }
     counts = new Map(data.filter(r => VALID.has(r.city)).map(r => [r.city, Number(r.n)]));
+    if (PRESENT) {
+      const t = await sb.rpc('cohort_timeline', { p_cohort: COHORT });
+      timeline = t.error ? [] : t.data;
+    }
     paint();
   }
   let timer = null;
@@ -375,6 +534,12 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
     $('search').addEventListener('change', e => { if (VALID.has(e.target.value)) pick(e.target.value); });
     $('save').addEventListener('click', save);
     $('csv').addEventListener('click', downloadCsv);
+    $('regions').addEventListener('click', e => { const b = e.target.closest('.rrow'); if (b) setRegion(b.dataset.r); });
+    for (const [ev, fn] of [['pointerover', e => e.target.closest('[data-c]')], ['focusin', e => e.target.closest('[data-c]')]])
+      $('top10').addEventListener(ev, e => { const r = fn(e); hlCity(r ? r.dataset.c : null); });
+    $('top10').addEventListener('pointerleave', () => hlCity(null));
+    $('top10').addEventListener('focusout', () => hlCity(null));
+    new ResizeObserver(() => { if (PRESENT && !$('analysis').hidden) drawFlow(); }).observe($('flow'));
 
     if (!window.d3) { setStatus('Harita kütüphanesi yüklenemedi. İnternet bağlantını kontrol et.', true); return; }
     let gj;
@@ -402,6 +567,10 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
     document.title = co.title;
     isOpen = co.is_open;
 
+    // bölgeler (003_harita_analiz.sql çalıştırılmadıysa boş kalır, sayfa bozulmaz)
+    const pl = await sb.from('places').select('name,bolge');
+    if (!pl.error) pl.data.forEach(p => { if (p.bolge && featureByName.has(p.name)) regionOf.set(p.name, p.bolge); });
+
     if (!PRESENT) {
       if (!isOpen) {
         $('picker').hidden = true; $('bar').hidden = true;
@@ -413,6 +582,7 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
     }
 
     if (selected && selected !== savedCity) pick(selected); // giriş bitmeden seçilmişse butonu aç
+    $('analysis').hidden = !(PRESENT || savedCity || !isOpen);
     await refresh();
     setStatus(PRESENT ? '' : 'Harita canlı güncelleniyor.');
 
