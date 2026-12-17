@@ -36,7 +36,7 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
 .present .il{cursor:default}
 .sel{fill:none;stroke:var(--accent);stroke-width:3.5;stroke-linejoin:round;pointer-events:none}
 .abroad g{cursor:pointer}.present .abroad g{cursor:default}
-.abroad text{pointer-events:none;font-weight:700;font-size:16px}
+.abroad text{pointer-events:none;font-weight:600;font-size:14px}
 .abroad g:focus{outline:none}.abroad g:focus-visible rect{stroke:var(--accent);stroke-width:3.5}
 .chip b{display:inline-block;min-width:1.6em;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--bg);font-variant-numeric:tabular-nums}
 .labels text{pointer-events:none;font-weight:700;font-variant-numeric:tabular-nums;paint-order:stroke}
@@ -227,9 +227,9 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
     const ro = new ResizeObserver(fit); ro.observe(document.getElementById('map'));
     fit();
 
-    // yurt dışı: haritanın altında üç kutu, iller gibi renklenir ve tıklanır
+    // yurt dışı: haritanın altında üç küçük kutu, iller gibi renklenir ve tıklanır
     abroadG = svg.append('g').attr('class', 'abroad').selectAll('g').data(ABROAD).join('g')
-      .attr('transform', (d, i) => `translate(${222 + i * 190},452)`)
+      .attr('transform', (d, i) => `translate(${261 + i * 164},452)`)
       .attr('tabindex', PRESENT ? null : 0)
       .attr('role', PRESENT ? null : 'button')
       .attr('aria-label', d => d[0])
@@ -237,8 +237,8 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
       .on('keydown', (e, d) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(d[0]); } })
       .on('pointermove', (e, d) => showTip(e, d[0]))
       .on('pointerleave', hideTip);
-    abroadG.append('rect').attr('width', 176).attr('height', 32).attr('rx', 16);
-    abroadG.append('text').attr('x', 88).attr('y', 16).attr('dy', '0.35em').attr('text-anchor', 'middle');
+    abroadG.append('rect').attr('width', 150).attr('height', 28).attr('rx', 14);
+    abroadG.append('text').attr('x', 75).attr('y', 14).attr('dy', '0.35em').attr('text-anchor', 'middle');
 
     // listede önce yurt dışı, sonra iller
     $('cityList').innerHTML = [...ABROAD.map(x => x[0]), ...cityNames].map(n => `<option value="${esc(n)}">`).join('');
@@ -269,7 +269,7 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
     if (!abroadG) return;
     abroadG.select('rect')
       .attr('stroke', d => d[0] === selected ? 'var(--accent)' : '#b9cde0')
-      .attr('stroke-width', d => d[0] === selected ? 3 : 1);
+      .attr('stroke-width', d => d[0] === selected ? 2.5 : 1);
   }
 
   function showTip(e, name) {
