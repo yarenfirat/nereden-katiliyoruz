@@ -113,6 +113,11 @@ main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 120px;disp
 .il.dim{opacity:.22}.labels text.dim{opacity:0}.abroad g.dim{opacity:.3}
 .hl{fill:none;stroke:var(--brand-2);stroke-width:3;pointer-events:none}
 body:not(.present) .only-present{display:none}
+.insight{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:#fff4ec;font-size:15px;line-height:1.45}
+.insight:empty{display:none}
+.insight::before{content:"Ne görüyoruz? ";font-weight:700;color:#c2410c}
+.qs{margin:8px 0 0;padding-left:1.4em;display:grid;gap:10px;font-size:16px}
+.qs details{color:var(--muted);font-size:14px;margin-top:2px}.qs summary{cursor:pointer;color:var(--brand);font-weight:600}
 </style>
 </head>
 <body>
@@ -160,7 +165,7 @@ body:not(.present) .only-present{display:none}
     <div class="kpis">
       <div class="card kpi"><b id="kTotal">0</b><span>katılımcı</span></div>
       <div class="card kpi"><b id="kCities">0</b><span>farklı il</span></div>
-      <div class="card kpi"><b id="kCover">%0</b><span>81 ilin temsil edilen kısmı</span></div>
+      <div class="card kpi"><b id="kCover">0 / 81</b><span>ilden en az bir katılımcı var</span></div>
       <div class="card kpi"><b id="kAbroad">0</b><span>yurt dışından</span></div>
     </div>
     <div class="panels">
@@ -168,22 +173,42 @@ body:not(.present) .only-present{display:none}
         <h3 id="rTitle">Bölgelere göre</h3>
         <p class="hint">Bir bölgeye dokun, haritada vurgulansın.</p>
         <div id="regions"></div>
+        <p class="insight" id="rIns"></p>
       </div>
       <div class="card panel only-present">
         <h3>En çok katılım olan 10 il</h3>
         <p class="hint">Üzerine gel, haritada yansın.</p>
         <div id="top10"></div>
+        <p class="insight" id="tIns"></p>
       </div>
       <div class="card panel">
         <h3 id="sTitle">Türkiye / yurt dışı</h3>
         <p class="hint">Katılımcıların nereden bağlandığı</p>
         <div id="split" class="split"></div>
         <div id="splitLegend" class="legend"></div>
+        <p class="insight" id="sIns"></p>
       </div>
       <div class="card panel wide only-present">
         <h3>Katılım akışı</h3>
         <p class="hint" id="flowHint">Dakika dakika toplam katılımcı</p>
         <svg id="flow" role="img" aria-label="Zamana göre toplam katılımcı"></svg>
+        <p class="insight" id="fIns"></p>
+      </div>
+      <div class="card panel wide only-present">
+        <h3>Tartışma soruları</h3>
+        <p class="hint">Grafikleri gösterirken sınıfa sor. İpucunu cevaplardan sonra aç.</p>
+        <ol class="qs">
+          <li>En kalabalık bölge hangisi? Sizce neden orası?
+            <details><summary>İpucu</summary>Nüfus, üniversiteler ve iş olanakları büyük şehirlerde toplanıyor. Bu veri tek başına bunu kanıtlamaz, ama bir hipotez kurmamızı sağlar.</details></li>
+          <li>Bu verilerden çıkaramayacağımız bir sonuç söyleyin.
+            <details><summary>İpucu</summary>Kimin nerede doğduğunu bilmiyoruz; sadece şu an nerede yaşadığını biliyoruz. Bir grafiğin neyi göstermediğini bilmek de analizin parçası.</details></li>
+          <li>Haritada boş kalan iller bize ne anlatıyor, ne anlatmıyor?
+            <details><summary>İpucu</summary>"Oradan kimse yok" ile "oradan kimse ilgilenmiyor" aynı şey değil. Yokluk da bir veri, ama yorumlarken dikkat ister.</details></li>
+          <li>İki bölge arasında 1 kişilik farka güvenebilir miyiz?
+            <details><summary>İpucu</summary>Az sayıda katılımcıda küçük farklar tesadüf olabilir. Buna küçük örneklem sorunu denir.</details></li>
+          <li>Bu grafiklere hangi veriyi eklesek daha iyi yorum yapardık?
+            <details><summary>İpucu</summary>İl nüfusu. 4 kişi İstanbul için az, Bayburt için çok. Sayıyı nüfusa bölmeye oranlama (normalizasyon) denir.</details></li>
+        </ol>
       </div>
     </div>
   </section>
@@ -350,7 +375,9 @@ body:not(.present) .only-present{display:none}
 
     $('kTotal').textContent = total;
     $('kCities').textContent = trCities.length;
-    $('kCover').textContent = '%' + Math.round(100 * trCities.length / 81);
+    $('kCover').textContent = `${trCities.length} / 81`;
+    const pct = k => Math.round(100 * k / Math.max(total, 1));
+    const every = k => { const r = Math.round(total / k); return r <= 1 ? 'neredeyse herkes' : `yaklaşık her ${r} kişiden 1'i`; };
     $('kAbroad').textContent = abroad;
     $('aTitle').textContent = total
       ? `${total} kişi, ${trCities.length} farklı ilden${abroad ? ' ve yurt dışından' : ''} katılıyor`
@@ -359,10 +386,14 @@ body:not(.present) .only-present{display:none}
     // bölgeler
     if (regionOf.size) {
       const reg = REGIONS.map(r => [r, cityNames.filter(c => regionOf.get(c) === r).reduce((a, c) => a + n(c), 0)]);
-      reg.push(['Yurt dışı', abroad]);
       reg.sort((a, b) => b[1] - a[1]);
       const mx = Math.max(1, reg[0][1]);
-      $('rTitle').textContent = reg[0][1] ? `En çok katılım ${reg[0][0]}${reg[0][0] === 'Yurt dışı' ? '' : ' bölgesinden'}` : 'Bölgelere göre';
+      $('rTitle').textContent = reg[0][1] ? `En çok katılım ${reg[0][0]} bölgesinden` : 'Bölgelere göre';
+      const empty = reg.filter(x => !x[1]).map(x => x[0]);
+      $('rIns').textContent = reg[0][1]
+        ? `${reg[0][0]} bölgesinden ${reg[0][1]} kişi var, toplam içindeki payı %${pct(reg[0][1])}: ${every(reg[0][1])} burada yaşıyor.`
+          + (empty.length ? ` ${empty.join(', ')} bölgesinden henüz kimse yok.` : ' 7 bölgenin hepsinden katılımcı var.')
+        : '';
       $('regions').innerHTML = reg.map(([r, k]) =>
         `<button type="button" class="rrow" data-r="${esc(r)}" aria-pressed="${r === activeRegion}"><span>${esc(r)}</span><i class="${k ? '' : 'z'}" style="width:${k ? Math.max(3, 100 * k / mx) : 100}%"></i><b>${k}</b></button>`).join('');
     } else {
@@ -376,6 +407,11 @@ body:not(.present) .only-present{display:none}
       $('top10').innerHTML = top.length ? top.map(([c, k]) =>
         `<div class="rrow static" tabindex="0" data-c="${esc(c)}"><span>${esc(c)}</span><i style="width:${Math.max(3, 100 * k / mx)}%"></i><b>${k}</b></div>`).join('')
         : '<p class="empty">Henüz yok</p>';
+      const t3 = top.slice(0, 3), s3 = t3.reduce((a, x) => a + x[1], 0);
+      $('tIns').textContent = t3.length >= 2
+        ? `İlk ${t3.length} il (${t3.map(x => x[0]).join(', ')}) toplam ${s3} kişi, tüm katılımcıların %${pct(s3)} kadarı.`
+          + (pct(s3) > 50 ? ' Yani katılımcıların yarıdan fazlası sadece birkaç ilde toplanmış.' : '')
+        : '';
     }
 
     // Türkiye / yurt dışı
@@ -383,6 +419,10 @@ body:not(.present) .only-present{display:none}
     $('sTitle').textContent = total ? `Türkiye'den katılım: %${Math.round(100 * tr / total)}` : 'Türkiye / yurt dışı';
     $('split').innerHTML = parts.map(([l, k, c]) => `<i style="width:${100 * k / Math.max(total, 1)}%;background:${c}" title="${esc(l)}: ${k}"></i>`).join('');
     $('splitLegend').innerHTML = parts.map(([l, k, c]) => `<span style="--c:${c}">${esc(l)} · ${k} (%${Math.round(100 * k / Math.max(total, 1))})</span>`).join('');
+
+    $('sIns').textContent = !total ? ''
+      : abroad ? `Yurt dışından ${abroad} kişi bağlanıyor: ${every(abroad)}. Online eğitim sayesinde sınıf ülke sınırlarını aşıyor.`
+      : 'Herkes Türkiye\'den bağlanıyor.';
 
     if (PRESENT) drawFlow();
   }
@@ -393,6 +433,7 @@ body:not(.present) .only-present{display:none}
     const W = $('flow').clientWidth || 600, H = 200, m = { t: 10, r: 12, b: 26, l: 34 };
     if (timeline.length < 1) {
       svg.append('text').attr('x', W / 2).attr('y', H / 2).attr('text-anchor', 'middle').attr('fill', 'var(--muted)').text('Veri bekleniyor');
+      $('fIns').textContent = '';
       return;
     }
     let sum = 0;
@@ -406,18 +447,20 @@ body:not(.present) .only-present{display:none}
     svg.append('path').datum(pts).attr('fill', 'none').attr('stroke', 'var(--brand)').attr('stroke-width', 2.5)
       .attr('d', d3.line().x(d => x(d.t)).y(d => y(d.y)).curve(d3.curveStepAfter));
     svg.append('g').attr('class', 'ax').attr('transform', `translate(0,${H - m.b})`)
-      .call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 110))).tickFormat(d3.timeFormat('%H:%M')));
+      .call(d3.axisBottom(x).ticks(d3.timeMinute.every(Math.max(1, Math.ceil((pts[pts.length - 1].t - pts[0].t) / 60000 / Math.max(2, Math.floor(W / 90)))))).tickFormat(d3.timeFormat('%H:%M')));
     svg.append('g').attr('class', 'ax').attr('transform', `translate(${m.l},0)`)
       .call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('d')));
     $('flowHint').textContent = `Dakika dakika toplam katılımcı · ilk katılım ${d3.timeFormat('%H:%M')(pts[0].t)}`;
+    const peak = timeline.reduce((a, d) => Number(d.n) > Number(a.n) ? d : a, timeline[0]);
+    $('fIns').textContent = `En yoğun dakika ${d3.timeFormat('%H:%M')(new Date(peak.dakika))}: o dakikada ${peak.n} kişi katıldı.`;
   }
 
   function setRegion(r) {
     activeRegion = activeRegion === r ? null : r;
-    const off = name => activeRegion && (activeRegion === 'Yurt dışı' || regionOf.get(name) !== activeRegion);
+    const off = name => activeRegion && regionOf.get(name) !== activeRegion;
     paths.classed('dim', d => off(d.properties.name));
     labels.classed('dim', d => off(d.properties.name));
-    abroadG.classed('dim', () => activeRegion && activeRegion !== 'Yurt dışı');
+    abroadG.classed('dim', () => !!activeRegion);
     document.querySelectorAll('#regions .rrow').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === activeRegion));
   }
   function hlCity(name) {
