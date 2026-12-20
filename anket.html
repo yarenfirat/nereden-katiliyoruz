@@ -77,6 +77,8 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
   .opt[aria-pressed=true]{border-color:var(--accent);font-weight:600}
   .opt[aria-pressed=true] b{background:var(--accent);color:#fff}
   .scale .opt{min-height:48px}
+  .opt.other{border-style:dashed;border-color:#b9cde0}
+  #otherBox{margin-top:10px}
   .q input{width:100%;min-height:52px;font-size:17px;padding:10px 14px;border:2px solid #fff;border-radius:14px;background:#fff;color:var(--ink)}
   .nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}
   .nav .primary{width:auto;padding:10px 26px}
@@ -184,6 +186,18 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
       inp.addEventListener('input', upd);
       inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('next').click(); } });
       setTimeout(() => inp.focus({ preventScroll: true }), 50);
+    } else if (q.kind === 'choice_text') {
+      const isOther = cur && !q.options.includes(cur);
+      $('qBody').innerHTML = '<div class="opts">' + q.options.map((o, i) =>
+        `<button type="button" class="opt" data-v="${esc(o)}" aria-pressed="${o === cur}"><b>${i + 1}</b>${esc(o)}</button>`).join('')
+        + `<button type="button" class="opt other" data-other="1" aria-pressed="${!!isOther}"><b>+</b>Başka bir şarkı yazacağım</button></div>`
+        + `<div id="otherBox" ${isOther ? '' : 'hidden'}><input id="txt" maxlength="80" autocomplete="off" placeholder="Şarkı – Sanatçı"></div>`;
+      $('txt').value = isOther ? cur : '';
+      const upd = () => { $('next').hidden = $('otherBox').hidden || !$('txt').value.trim(); };
+      $('txt').addEventListener('input', upd);
+      $('txt').addEventListener('keydown', e => { if (e.key === 'Enter' && $('txt').value.trim()) { e.preventDefault(); $('next').click(); } });
+      $('next').textContent = 'İleri';
+      upd();
     } else {
       const letters = 'ABCDEFG';
       $('qBody').innerHTML = `<div class="opts ${q.kind === 'scale' ? 'scale' : ''}">` + q.options.map((o, i) =>
@@ -197,6 +211,13 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
     const b = e.target.closest('.opt');
     if (!b) return;
     const q = questions[state.step];
+    if (b.dataset.other) {                       // "Başka bir şarkı": yazı kutusunu aç
+      document.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', x === b));
+      $('otherBox').hidden = false;
+      $('txt').focus();
+      $('next').hidden = !$('txt').value.trim();
+      return;
+    }
     state.answers[q.id] = b.dataset.v;
     saveDraft();
     document.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -204,7 +225,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
   });
   $('next').addEventListener('click', () => {
     const q = questions[state.step];
-    if (q.kind === 'text') {
+    if (q.kind === 'text' || (q.kind === 'choice_text' && !$('otherBox').hidden)) {
       const v = $('txt').value.trim();
       if (v) state.answers[q.id] = v; else delete state.answers[q.id];
       saveDraft();
@@ -230,7 +251,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
     const a = await sb.from('answers').upsert(rows, { onConflict: 'cohort,voter_id,question_id' });
     if (a.error) { status('Cevaplar kaydedilemedi: ' + a.error.message); return; }
     // boş bırakılan metin sorularının eski cevabını sil
-    const skipped = questions.filter(q => q.kind === 'text' && !state.answers[q.id]).map(q => q.id);
+    const skipped = questions.filter(q => (q.kind === 'text' || q.kind === 'choice_text') && !state.answers[q.id]).map(q => q.id);
     if (skipped.length) await sb.from('answers').delete().eq('cohort', COHORT).eq('voter_id', uid).in('question_id', skipped);
     status('');
     showResult();

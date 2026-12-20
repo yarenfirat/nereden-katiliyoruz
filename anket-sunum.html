@@ -102,7 +102,7 @@ section>h2{margin:0 0 12px;font-size:clamp(22px,2.6vw,28px);line-height:1.2}
   .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
   .panel{padding:18px 20px}
   .songs{list-style:none;margin:0;padding:0;display:grid;gap:2px;max-height:520px;overflow:auto}
-  .songs li{display:grid;grid-template-columns:2em minmax(0,1fr);gap:10px;padding:8px 6px;border-radius:10px}
+  .songs li{display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:10px;padding:8px 6px;border-radius:10px}
   .songs li:nth-child(odd){background:var(--bg)}
   .songs .n{color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
   .songs b{display:block;font-weight:600}
@@ -114,7 +114,7 @@ section>h2{margin:0 0 12px;font-size:clamp(22px,2.6vw,28px);line-height:1.2}
   <section class="two">
     <div class="card panel" id="liste">
       <h2>Sınıfın çalma listesi</h2>
-      <p class="muted" style="margin:-6px 0 12px">Herkesin kendini anlatan şarkısı</p>
+      <p class="muted" style="margin:-6px 0 12px">En çok seçilen şarkılar ve kimin seçtiği</p>
       <ol class="songs" id="songs"></ol>
     </div>
     <div class="card panel" id="meslek">
@@ -184,7 +184,11 @@ section>h2{margin:0 0 12px;font-size:clamp(22px,2.6vw,28px);line-height:1.2}
     $('qgrid').innerHTML = questions.filter(q => q.kind !== 'text').map((q, i) => {
       const c = by[q.id] || {};
       let rows = q.options.map(o => [o, c[o] || 0]);
-      if (q.kind === 'single') rows.sort((a, b) => b[1] - a[1]);       // sıralı sorularda doğal sıra kalır
+      if (q.kind === 'choice_text') {                                   // listede olmayanlar "Başka" satırında
+        const other = Object.entries(c).filter(([v]) => !q.options.includes(v)).reduce((a, [, n]) => a + n, 0);
+        rows.push(['Başka bir şarkı', other]);
+      }
+      if (q.kind === 'single' || q.kind === 'choice_text') rows.sort((a, b) => b[1] - a[1]);   // sıralı sorularda doğal sıra kalır
       const sum = rows.reduce((a, r) => a + r[1], 0);
       const mx = Math.max(1, ...rows.map(r => r[1]));
       const topV = Math.max(...rows.map(r => r[1]));
@@ -199,9 +203,16 @@ section>h2{margin:0 0 12px;font-size:clamp(22px,2.6vw,28px);line-height:1.2}
   }
 
   function renderTexts(texts) {
-    const songs = texts.filter(t => t.question_id === 'song');
+    // Çalma listesi: aynı şarkı tek satır, en çok seçilen üstte, seçenlerin isimleriyle
+    const sg = new Map();
+    texts.filter(t => t.question_id === 'song').forEach(t => {
+      const k = t.value.toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim();
+      if (!sg.has(k)) sg.set(k, { label: t.value.trim(), names: [] });
+      sg.get(k).names.push(t.full_name);
+    });
+    const songs = [...sg.values()].sort((a, b) => b.names.length - a.names.length);
     $('songs').innerHTML = songs.length
-      ? songs.map((t, i) => `<li><span class="n">${i + 1}</span><span><b>${esc(t.value)}</b><small>${esc(t.full_name)}</small></span></li>`).join('')
+      ? songs.map((x, i) => `<li><span class="n">${x.names.length}×</span><span><b>${esc(x.label)}</b><small>${esc(x.names.join(', '))}</small></span></li>`).join('')
       : '<li class="empty">Henüz şarkı yok</li>';
 
     const groups = new Map();
