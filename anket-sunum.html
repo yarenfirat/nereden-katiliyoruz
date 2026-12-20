@@ -182,15 +182,8 @@ section>h2{margin:0 0 12px;font-size:clamp(22px,2.6vw,28px);line-height:1.2}
   function renderQuestions(stats, total) {
     const by = {};
     stats.forEach(r => { (by[r.question_id] = by[r.question_id] || {})[r.value] = r.n; });
-    // Uzun şarkı kartı iki satır kaplar; yanındaki boşluğa son iki soru gelir
-    const all = questions.filter(q => q.kind !== 'text');
-    const tall = all.filter(q => q.kind === 'choice_text');
-    const rest = all.filter(q => q.kind !== 'choice_text');
-    const ordered = tall.length && rest.length >= 4
-      ? [...tall, rest[0], rest[1], ...rest.slice(-2), ...rest.slice(2, -2)]
-      : all;
-    $('qgrid').innerHTML = ordered.map(q => {
-      const i = all.indexOf(q);                                         // renk sorunun kendi sırasından
+    // Sorular sırayla dizilir; uzun şarkı kartı iki satır kaplar, yanındaki 2×2 boşluğu sonraki dört soru doldurur
+    $('qgrid').innerHTML = questions.filter(q => q.kind !== 'text').map((q, i) => {
       const c = by[q.id] || {};
       let rows = q.options.map(o => [o, c[o] || 0]);
       if (q.kind === 'choice_text') {                                   // listede olmayanlar "Başka" satırında
