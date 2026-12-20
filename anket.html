@@ -107,6 +107,8 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
   .tags{display:flex;flex-wrap:wrap;gap:6px}
   .tags span{padding:2px 10px;border-radius:999px;background:#fff;font-size:13px;color:var(--muted)}
   .wait{padding:18px;border-radius:16px;background:var(--tint);color:var(--muted)}
+  .match .note{grid-column:1/-1;margin:8px 0 0;font-size:15px;line-height:1.45}
+  .match .note.pending{color:var(--muted);font-style:italic}
   .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:6px}
   </style>
   <section id="result" class="card result" hidden>
@@ -136,7 +138,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
 
   let sb, uid, questions = [], isOpen = true;
   let state = { name: '', answers: {}, step: 0 };
-  let pollTimer = null;
+  let pollTimer = null, noteBusy = false, noteAt = 0;
 
   const show = id => ['intro', 'quiz', 'result'].forEach(s => { $(s).hidden = s !== id; });
   const status = (msg = '') => { $('status').textContent = msg; };
@@ -248,8 +250,25 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
         <span class="pct">%${x.score}</span>
         <span class="who">${esc(x.full_name)}</span>
         <div class="tags">${(x.common || []).length ? x.common.map(t => `<span>${esc(t)}</span>`).join('') : '<span>Farklılıklarınız sizi tamamlıyor</span>'}</div>
+        ${x.note ? `<p class="note">${esc(x.note)}</p>` : (noteBusy ? '<p class="note pending">Açıklama yazılıyor…</p>' : '')}
       </div>`).join('')
       : '<div class="wait">Henüz eşleşecek kadar kişi yok. Diğerleri cevapladıkça burası kendiliğinden dolacak.</div>';
+    if (list.some(x => !x.note)) requestNotes();
+  }
+
+  // Eksik açıklamaları LLM'e yazdır (Edge Function). Fonksiyon yoksa sessizce geçer.
+  async function requestNotes() {
+    if (noteBusy || Date.now() - noteAt < 20000) return;
+    noteBusy = true; noteAt = Date.now();
+    document.querySelectorAll('.match').forEach(m => {
+      if (!m.querySelector('.note')) m.insertAdjacentHTML('beforeend', '<p class="note pending">Açıklama yazılıyor…</p>');
+    });
+    try {
+      const { error } = await sb.functions.invoke('eslesme-notu', { body: { cohort: COHORT, mode: 'me' } });
+      if (error) console.warn('eslesme-notu', error.message);
+    } catch (e) { console.warn('eslesme-notu', e); }
+    noteBusy = false;
+    loadMatches();
   }
   function showResult() {
     show('result');

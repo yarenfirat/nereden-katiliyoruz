@@ -55,6 +55,7 @@ section>h2{margin:0 0 12px;font-size:clamp(22px,2.6vw,28px);line-height:1.2}
 .pair .score{font-size:clamp(44px,7vw,80px);line-height:1;font-weight:800;color:#c2410c;font-variant-numeric:tabular-nums}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tags span{padding:4px 12px;border-radius:999px;background:#fff;font-size:14px}
+.pair .note{margin:0;font-size:clamp(17px,1.8vw,21px);line-height:1.45;max-width:60ch}
 .join{padding:18px;display:grid;gap:10px;justify-items:center;text-align:center}
 #qr{width:180px;max-width:100%}
 #qr svg{display:block;width:100%;height:auto}
@@ -69,6 +70,7 @@ section>h2{margin:0 0 12px;font-size:clamp(22px,2.6vw,28px);line-height:1.2}
         <div class="names" id="pairNames">Cevaplar geldikçe burada belirecek</div>
         <div class="score" id="pairScore"></div>
         <div class="tags" id="pairTags"></div>
+        <p class="note" id="pairNote"></p>
       </div>
       <div class="card join">
         <b>Ankete katıl</b>
@@ -128,6 +130,7 @@ section>h2{margin:0 0 12px;font-size:clamp(22px,2.6vw,28px);line-height:1.2}
   .prow .s{font-size:22px;font-weight:800;color:var(--brand-2);font-variant-numeric:tabular-nums}
   .prow b{font-weight:700}
   .prow .tags span{font-size:12px;padding:2px 8px}
+  .prow .note{margin:4px 0 0;font-size:14px;line-height:1.4}
   .best{width:100%;border-collapse:collapse;font-size:15px}
   .best td{padding:8px 6px;border-bottom:1px solid var(--line)}
   .best td:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;color:var(--brand-2)}
@@ -161,7 +164,7 @@ section>h2{margin:0 0 12px;font-size:clamp(22px,2.6vw,28px);line-height:1.2}
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const status = (m = '') => { $('status').textContent = m; };
 
-  let sb, questions = [], last = '';
+  let sb, questions = [], last = '', noteAt = 0;
 
   function makeQR() {
     const base = location.href.replace(/anket-sunum\.html.*$/, 'anket.html');
@@ -220,11 +223,13 @@ section>h2{margin:0 0 12px;font-size:clamp(22px,2.6vw,28px);line-height:1.2}
       $('pairNames').innerHTML = `${esc(top.name_a)} <i>&amp;</i> ${esc(top.name_b)}`;
       $('pairScore').textContent = '%' + top.score;
       $('pairTags').innerHTML = (top.common || []).map(t => `<span>${esc(t)}</span>`).join('');
+      $('pairNote').textContent = top.note || '';
     }
     $('pairs').innerHTML = pairs.length ? pairs.map(p => `
       <div class="prow"><span class="s">%${p.score}</span>
         <div><b>${esc(p.name_a)} &amp; ${esc(p.name_b)}</b>
-        <div class="tags">${(p.common || []).map(t => `<span>${esc(t)}</span>`).join('')}</div></div></div>`).join('')
+        <div class="tags">${(p.common || []).map(t => `<span>${esc(t)}</span>`).join('')}</div>
+        ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}</div></div>`).join('')
       : '<p class="empty">En az iki kişi cevaplayınca eşleşmeler başlar.</p>';
     $('best').innerHTML = best.length
       ? best.slice().sort((a, b) => b.score - a.score || a.full_name.localeCompare(b.full_name, 'tr'))
@@ -243,6 +248,13 @@ section>h2{margin:0 0 12px;font-size:clamp(22px,2.6vw,28px);line-height:1.2}
     ]);
     const err = [cnt, st, tx, tp, bm].find(r => r.error);
     if (err) { status('Veri alınamadı: ' + err.error.message); return; }
+    // En benzer ikililerin açıklaması eksikse LLM'e yazdır (en fazla 30 sn'de bir)
+    if (tp.data.some(p => !p.note) && Date.now() - noteAt > 30000) {
+      noteAt = Date.now();
+      sb.functions.invoke('eslesme-notu', { body: { cohort: COHORT, mode: 'top' } })
+        .then(r => { if (r.error) console.warn('eslesme-notu', r.error.message); else refresh(); })
+        .catch(e => console.warn('eslesme-notu', e));
+    }
     const snap = JSON.stringify([cnt.data, st.data, tx.data, tp.data, bm.data]);
     if (snap === last) return;              // değişiklik yoksa yeniden çizme
     last = snap;
