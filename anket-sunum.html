@@ -83,6 +83,7 @@ section>h2{margin:0 0 12px;font-size:clamp(22px,2.6vw,28px);line-height:1.2}
   <style>
   .qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:16px}
   .qc{padding:18px 20px;border-top:6px solid var(--c)}
+  .qc.tall{grid-row:span 2}
   .qc h3{margin:0;font-size:19px;line-height:1.25}
   .qc .qt{margin:2px 0 12px;color:var(--muted);font-size:14px}
   .bar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3.6em;gap:10px;align-items:center;margin:5px 0;font-size:15px}
@@ -181,7 +182,15 @@ section>h2{margin:0 0 12px;font-size:clamp(22px,2.6vw,28px);line-height:1.2}
   function renderQuestions(stats, total) {
     const by = {};
     stats.forEach(r => { (by[r.question_id] = by[r.question_id] || {})[r.value] = r.n; });
-    $('qgrid').innerHTML = questions.filter(q => q.kind !== 'text').map((q, i) => {
+    // Uzun şarkı kartı iki satır kaplar; yanındaki boşluğa son iki soru gelir
+    const all = questions.filter(q => q.kind !== 'text');
+    const tall = all.filter(q => q.kind === 'choice_text');
+    const rest = all.filter(q => q.kind !== 'choice_text');
+    const ordered = tall.length && rest.length >= 4
+      ? [...tall, rest[0], rest[1], ...rest.slice(-2), ...rest.slice(2, -2)]
+      : all;
+    $('qgrid').innerHTML = ordered.map(q => {
+      const i = all.indexOf(q);                                         // renk sorunun kendi sırasından
       const c = by[q.id] || {};
       let rows = q.options.map(o => [o, c[o] || 0]);
       if (q.kind === 'choice_text') {                                   // listede olmayanlar "Başka" satırında
@@ -194,7 +203,7 @@ section>h2{margin:0 0 12px;font-size:clamp(22px,2.6vw,28px);line-height:1.2}
       const topV = Math.max(...rows.map(r => r[1]));
       const leaders = rows.filter(r => r[1] === topV && topV > 0).map(r => r[0]);
       const pct = k => Math.round(100 * k / Math.max(sum, 1));
-      return `<div class="card qc" style="--c:${COLORS[i % COLORS.length]}">
+      return `<div class="card qc ${q.kind === 'choice_text' ? 'tall' : ''}" style="--c:${COLORS[i % COLORS.length]}">
         <h3>${esc(q.label)}</h3><p class="qt">${esc(q.text)}</p>
         ${rows.map(([o, k]) => `<div class="bar ${k && k === topV ? 'lead' : ''}"><span>${esc(o)}</span><i class="${k ? '' : 'z'}" style="width:${k ? Math.max(3, 100 * k / mx) : 100}%"></i><b>${k} <small>%${pct(k)}</small></b></div>`).join('')}
         <p class="top-ans">${sum ? (leaders.length > 1 ? `Berabere: <b>${leaders.map(esc).join(', ')}</b>` : `En çok: <b>${esc(leaders[0])}</b> (%${pct(topV)})`) : '<span class="muted">Henüz cevap yok</span>'}</p>
