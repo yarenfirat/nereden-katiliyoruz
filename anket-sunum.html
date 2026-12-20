@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tanışalım · canlı sonuçlar</title>
+<meta name="claude:search" content="Bootcamp tanışma anketinin canlı sunum ekranı. Sınıfın en benzer ikilisi, her sorunun cevap dağılımı çubuk grafiklerle, sınıfın çalma listesi, çocukluk hayal meslekleri ve herkesin en yakın eşi listelenir; katılım için QR kod gösterilir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f8fb;--card:#fff;--ink:#0b1f3a;--muted:#5b6b82;--line:#dbe5ef;--brand:#1f4f9c;--brand-2:#08306b;--accent:#f97316;--radius:18px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button{font:inherit}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+.muted{color:var(--muted)}
+.empty{color:var(--muted);font-size:15px;margin:0}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--brand-2);color:#fff;padding:20px clamp(16px,4vw,40px);display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.top small{display:block;color:#c9d9f2;font-size:15px}
+.top h1{margin:2px 0 0;font-size:clamp(26px,4vw,40px);line-height:1.08;font-weight:800}
+.total{display:flex;align-items:baseline;gap:8px}
+.total b{font-size:clamp(34px,5vw,56px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.total span{color:#c9d9f2}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px clamp(16px,4vw,40px);background:#fff;border-bottom:1px solid var(--line)}
+nav.scroll a{flex:none;padding:6px 12px;border-radius:999px;color:var(--brand);font-weight:600;text-decoration:none;font-size:15px}
+nav.scroll a:hover{background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+html{scroll-padding-top:64px}
+</style>
+<header class="top">
+  <div><small id="cohortName">Data Analytics Bootcamp</small><h1>Tanışalım · canlı sonuçlar</h1></div>
+  <div class="total"><b id="total">0</b><span>kişi cevapladı</span></div>
+</header>
+<nav class="scroll">
+  <a href="#ikili">En benzer ikili</a><a href="#sorular">Sorular</a><a href="#liste">Çalma listesi</a><a href="#meslek">Hayal meslekler</a><a href="#eslesme">Eşleşmeler</a>
+</nav>
+
+<style>
+main{max-width:1320px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 48px;display:grid;gap:28px}
+section>h2{margin:0 0 12px;font-size:clamp(22px,2.6vw,28px);line-height:1.2}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+.pair{padding:clamp(20px,3vw,32px);background:#fff4ec;border-color:#fed7aa;display:grid;gap:10px;align-content:center}
+.pair .k{font-size:14px;font-weight:700;color:#c2410c}
+.pair .names{font-size:clamp(26px,4vw,44px);line-height:1.1;font-weight:800}
+.pair .names i{font-style:normal;color:var(--accent)}
+.pair .score{font-size:clamp(44px,7vw,80px);line-height:1;font-weight:800;color:#c2410c;font-variant-numeric:tabular-nums}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{padding:4px 12px;border-radius:999px;background:#fff;font-size:14px}
+.join{padding:18px;display:grid;gap:10px;justify-items:center;text-align:center}
+#qr{width:180px;max-width:100%}
+#qr svg{display:block;width:100%;height:auto}
+.join a{color:var(--brand);font-weight:600;word-break:break-all;font-size:14px}
+@media(max-width:780px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main>
+  <section id="ikili">
+    <div class="hero">
+      <div class="card pair" id="pairCard">
+        <span class="k">Sınıfın en benzer ikilisi</span>
+        <div class="names" id="pairNames">Cevaplar geldikçe burada belirecek</div>
+        <div class="score" id="pairScore"></div>
+        <div class="tags" id="pairTags"></div>
+      </div>
+      <div class="card join">
+        <b>Ankete katıl</b>
+        <div id="qr" aria-hidden="true"></div>
+        <a id="joinUrl" href="#"></a>
+      </div>
+    </div>
+  </section>
+
+  <style>
+  .qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:16px}
+  .qc{padding:18px 20px;border-top:6px solid var(--c)}
+  .qc h3{margin:0;font-size:19px;line-height:1.25}
+  .qc .qt{margin:2px 0 12px;color:var(--muted);font-size:14px}
+  .bar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3.6em;gap:10px;align-items:center;margin:5px 0;font-size:15px}
+  .bar i{display:block;height:14px;border-radius:7px;background:var(--c)}
+  .bar i.z{background:var(--line)}
+  .bar b{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  .bar b small{color:var(--muted);font-weight:400}
+  .bar.lead span{font-weight:700}
+  .qc .top-ans{margin:12px 0 0;font-size:15px}
+  </style>
+  <section id="sorular">
+    <h2>Sınıf neler söyledi?</h2>
+    <div class="qgrid" id="qgrid"></div>
+  </section>
+
+  <style>
+  .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+  .panel{padding:18px 20px}
+  .songs{list-style:none;margin:0;padding:0;display:grid;gap:2px;max-height:520px;overflow:auto}
+  .songs li{display:grid;grid-template-columns:2em minmax(0,1fr);gap:10px;padding:8px 6px;border-radius:10px}
+  .songs li:nth-child(odd){background:var(--bg)}
+  .songs .n{color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+  .songs b{display:block;font-weight:600}
+  .songs small{color:var(--muted)}
+  .cloud{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+  .cloud span{padding:4px 14px;border-radius:999px;background:var(--bg);font-weight:600;line-height:1.3}
+  .cloud span small{font-weight:400;color:var(--muted);font-size:.6em;margin-left:4px}
+  </style>
+  <section class="two">
+    <div class="card panel" id="liste">
+      <h2>Sınıfın çalma listesi</h2>
+      <p class="muted" style="margin:-6px 0 12px">Herkesin kendini anlatan şarkısı</p>
+      <ol class="songs" id="songs"></ol>
+    </div>
+    <div class="card panel" id="meslek">
+      <h2>Çocukken ne olmak istiyorduk?</h2>
+      <p class="muted" style="margin:-6px 0 12px">Aynı cevap ne kadar çoksa o kadar büyük</p>
+      <div class="cloud" id="cloud"></div>
+    </div>
+  </section>
+
+  <style>
+  .plist{display:grid;gap:8px}
+  .prow{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--bg)}
+  .prow .s{font-size:22px;font-weight:800;color:var(--brand-2);font-variant-numeric:tabular-nums}
+  .prow b{font-weight:700}
+  .prow .tags span{font-size:12px;padding:2px 8px}
+  .best{width:100%;border-collapse:collapse;font-size:15px}
+  .best td{padding:8px 6px;border-bottom:1px solid var(--line)}
+  .best td:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;color:var(--brand-2)}
+  .best td:nth-child(2){color:var(--muted)}
+  .scrollbox{max-height:520px;overflow:auto}
+  </style>
+  <section class="two" id="eslesme">
+    <div class="card panel">
+      <h2>En benzer 5 ikili</h2>
+      <div class="plist" id="pairs"></div>
+    </div>
+    <div class="card panel">
+      <h2>Herkesin en yakın eşi</h2>
+      <div class="scrollbox"><table class="best"><tbody id="best"></tbody></table></div>
+    </div>
+  </section>
+
+  <p class="empty" id="status" role="status">Yükleniyor…</p>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+  const CFG = window.HARITA_CONFIG || {};
+  const COHORT = (new URLSearchParams(location.search).get('c') || CFG.defaultCohort || 'DA12').slice(0, 20);
+  const COLORS = ['#1f4f9c', '#0f8b8d', '#f97316', '#d9466f', '#5b6bd6', '#5a9a2e'];
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const status = (m = '') => { $('status').textContent = m; };
+
+  let sb, questions = [], last = '';
+
+  function makeQR() {
+    const base = location.href.replace(/anket-sunum\.html.*$/, 'anket.html');
+    const url = base + '?c=' + encodeURIComponent(COHORT);
+    $('joinUrl').href = url;
+    $('joinUrl').textContent = url.replace(/^https?:\/\//, '');
+    if (window.qrcode) {
+      const q = qrcode(0, 'M'); q.addData(url); q.make();
+      $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+    }
+  }
+
+  // ---------- çizim
+  function renderQuestions(stats, total) {
+    const by = {};
+    stats.forEach(r => { (by[r.question_id] = by[r.question_id] || {})[r.value] = r.n; });
+    $('qgrid').innerHTML = questions.filter(q => q.kind !== 'text').map((q, i) => {
+      const c = by[q.id] || {};
+      let rows = q.options.map(o => [o, c[o] || 0]);
+      if (q.kind === 'single') rows.sort((a, b) => b[1] - a[1]);       // sıralı sorularda doğal sıra kalır
+      const sum = rows.reduce((a, r) => a + r[1], 0);
+      const mx = Math.max(1, ...rows.map(r => r[1]));
+      const topV = Math.max(...rows.map(r => r[1]));
+      const leaders = rows.filter(r => r[1] === topV && topV > 0).map(r => r[0]);
+      const pct = k => Math.round(100 * k / Math.max(sum, 1));
+      return `<div class="card qc" style="--c:${COLORS[i % COLORS.length]}">
+        <h3>${esc(q.label)}</h3><p class="qt">${esc(q.text)}</p>
+        ${rows.map(([o, k]) => `<div class="bar ${k && k === topV ? 'lead' : ''}"><span>${esc(o)}</span><i class="${k ? '' : 'z'}" style="width:${k ? Math.max(3, 100 * k / mx) : 100}%"></i><b>${k} <small>%${pct(k)}</small></b></div>`).join('')}
+        <p class="top-ans">${sum ? (leaders.length > 1 ? `Berabere: <b>${leaders.map(esc).join(', ')}</b>` : `En çok: <b>${esc(leaders[0])}</b> (%${pct(topV)})`) : '<span class="muted">Henüz cevap yok</span>'}</p>
+      </div>`;
+    }).join('');
+  }
+
+  function renderTexts(texts) {
+    const songs = texts.filter(t => t.question_id === 'song');
+    $('songs').innerHTML = songs.length
+      ? songs.map((t, i) => `<li><span class="n">${i + 1}</span><span><b>${esc(t.value)}</b><small>${esc(t.full_name)}</small></span></li>`).join('')
+      : '<li class="empty">Henüz şarkı yok</li>';
+
+    const groups = new Map();
+    texts.filter(t => t.question_id === 'dreamjob').forEach(t => {
+      const k = t.value.toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim();
+      if (!groups.has(k)) groups.set(k, { label: t.value.trim(), names: [] });
+      groups.get(k).names.push(t.full_name);
+    });
+    const g = [...groups.values()].sort((a, b) => b.names.length - a.names.length);
+    const mx = Math.max(1, ...g.map(x => x.names.length));
+    $('cloud').innerHTML = g.length
+      ? g.map((x, i) => `<span title="${esc(x.names.join(', '))}" style="font-size:${16 + 18 * (x.names.length - 1) / Math.max(1, mx - 1)}px;color:${COLORS[i % COLORS.length]}">${esc(x.label)}${x.names.length > 1 ? `<small>×${x.names.length}</small>` : ''}</span>`).join('')
+      : '<p class="empty">Henüz cevap yok</p>';
+  }
+
+  function renderPairs(pairs, best) {
+    const top = pairs[0];
+    if (top) {
+      $('pairNames').innerHTML = `${esc(top.name_a)} <i>&amp;</i> ${esc(top.name_b)}`;
+      $('pairScore').textContent = '%' + top.score;
+      $('pairTags').innerHTML = (top.common || []).map(t => `<span>${esc(t)}</span>`).join('');
+    }
+    $('pairs').innerHTML = pairs.length ? pairs.map(p => `
+      <div class="prow"><span class="s">%${p.score}</span>
+        <div><b>${esc(p.name_a)} &amp; ${esc(p.name_b)}</b>
+        <div class="tags">${(p.common || []).map(t => `<span>${esc(t)}</span>`).join('')}</div></div></div>`).join('')
+      : '<p class="empty">En az iki kişi cevaplayınca eşleşmeler başlar.</p>';
+    $('best').innerHTML = best.length
+      ? best.slice().sort((a, b) => b.score - a.score || a.full_name.localeCompare(b.full_name, 'tr'))
+          .map(r => `<tr><td>${esc(r.full_name)}</td><td>→ ${esc(r.match_name)}</td><td>%${r.score}</td></tr>`).join('')
+      : '<tr><td class="empty">Henüz yok</td></tr>';
+  }
+
+  // ---------- veri
+  async function refresh() {
+    const [cnt, st, tx, tp, bm] = await Promise.all([
+      sb.rpc('survey_count', { p_cohort: COHORT }),
+      sb.rpc('survey_stats', { p_cohort: COHORT }),
+      sb.rpc('survey_texts', { p_cohort: COHORT }),
+      sb.rpc('top_pairs', { p_cohort: COHORT, p_limit: 5 }),
+      sb.rpc('best_matches', { p_cohort: COHORT }),
+    ]);
+    const err = [cnt, st, tx, tp, bm].find(r => r.error);
+    if (err) { status('Veri alınamadı: ' + err.error.message); return; }
+    const snap = JSON.stringify([cnt.data, st.data, tx.data, tp.data, bm.data]);
+    if (snap === last) return;              // değişiklik yoksa yeniden çizme
+    last = snap;
+    status('');
+    $('total').textContent = cnt.data;
+    renderQuestions(st.data, cnt.data);
+    renderTexts(tx.data);
+    renderPairs(tp.data, bm.data);
+  }
+
+  async function init() {
+    makeQR();
+    if (!CFG.supabaseUrl || !CFG.supabaseKey || !window.supabase) { status('Bağlantı ayarları eksik (config.js).'); return; }
+    sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
+    let { data: { session } } = await sb.auth.getSession();
+    if (!session) {
+      const r = await sb.auth.signInAnonymously();
+      if (r.error) { status('Giriş yapılamadı: ' + r.error.message); return; }
+    }
+    const co = await sb.from('cohorts').select('name,survey_id').eq('code', COHORT).maybeSingle();
+    if (co.error || !co.data) { status(co.error ? 'Oturum okunamadı: ' + co.error.message : `"${COHORT}" adlı bir oturum bulunamadı.`); return; }
+    $('cohortName').textContent = co.data.name || COHORT;
+    document.title = 'Tanışalım · ' + (co.data.name || COHORT);
+    const qs = await sb.from('questions').select('id,ord,text,label,kind,options').eq('survey_id', co.data.survey_id).order('ord');
+    if (qs.error) { status('Sorular yüklenemedi: ' + qs.error.message); return; }
+    questions = qs.data;
+    await refresh();
+    setInterval(refresh, 5000);
+  }
+
+  init();
+}
+</script>
+</body>
+</html>

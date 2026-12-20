@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tanışalım</title>
+<meta name="claude:search" content="Bootcamp açılışı için mobil tanışma anketi. Katılımcı adını yazar, 12 kısa soruyu tek tek cevaplar ve sonunda sınıfta kendisine en çok benzeyen üç kişiyi benzerlik yüzdesi ve ortak cevaplarıyla görür.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f8fb;--card:#fff;--ink:#0b1f3a;--muted:#5b6b82;--line:#dbe5ef;--brand:#1f4f9c;--brand-2:#08306b;--accent:#f97316;--ok:#15803d;--tint:#eaf2fb}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input{font:inherit}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--brand-2);color:#fff;padding:18px clamp(16px,4vw,40px)}
+.top small{display:block;color:#c9d9f2;font-size:14px}
+.top h1{margin:2px 0 0;font-size:clamp(24px,5vw,34px);line-height:1.1;font-weight:800}
+</style>
+<header class="top">
+  <small id="cohortName">Data Analytics Bootcamp</small>
+  <h1>Tanışalım</h1>
+</header>
+
+<style>
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px clamp(18px,4vw,28px)}
+h2{margin:0 0 6px;font-size:24px;line-height:1.2}
+.muted{color:var(--muted)}
+.field{display:grid;gap:6px;margin:18px 0 12px;font-weight:600}
+.field input{min-height:48px;font-size:17px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;color:var(--ink);background:#fff;font-weight:400}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--muted);margin:6px 0 18px;cursor:pointer}
+.consent input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--accent)}
+.primary{min-height:50px;width:100%;border:0;border-radius:14px;background:var(--accent);color:#fff;font-weight:700;font-size:17px;cursor:pointer}
+.primary:disabled{background:#cbd5e1;cursor:not-allowed}
+.ghost{min-height:44px;padding:8px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font-weight:600;cursor:pointer}
+.link{border:0;background:none;color:var(--brand);font-weight:600;cursor:pointer;padding:8px 0;min-height:44px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.err{color:#b91c1c;font-weight:600;font-size:14px;min-height:1.4em;margin:10px 0 0}
+</style>
+
+<main>
+  <!-- 1. Giriş -->
+  <section id="intro" class="card" hidden>
+    <h2>Seni biraz tanıyalım</h2>
+    <p class="muted" id="introText">12 kısa soru, yaklaşık 2 dakika. Sonunda sınıfta sana en çok benzeyen kişileri göreceksin.</p>
+    <label class="field">Adın soyadın
+      <input id="name" autocomplete="name" maxlength="60" placeholder="ör. Ayşe Yılmaz">
+    </label>
+    <label class="consent"><input type="checkbox" id="consent">
+      <span>Adımın ve cevaplarımın bu etkinlik süresince sınıfla paylaşılmasını kabul ediyorum.</span></label>
+    <button id="start" class="primary" type="button" disabled>Başla</button>
+    <p class="err" id="introErr"></p>
+  </section>
+
+  <!-- 2. Sorular -->
+  <style>
+  .progress{display:flex;align-items:center;gap:12px;margin:0 0 14px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .progress .track{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+  .progress i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .35s}
+  .q{background:var(--tint);border:0;transition:background .3s}
+  .q .lbl{font-size:13px;font-weight:700;color:var(--brand);margin:0 0 4px}
+  .q h2{font-size:clamp(22px,5vw,27px);margin-bottom:18px}
+  .opts{display:grid;gap:10px}
+  .opt{display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 16px;border:2px solid transparent;border-radius:14px;background:#fff;color:var(--ink);text-align:left;font-size:17px;cursor:pointer;transition:transform .12s,border-color .12s}
+  .opt:hover{border-color:#b9cde0}
+  .opt:active{transform:scale(.98)}
+  .opt b{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--tint);font-size:13px;color:var(--brand)}
+  .opt[aria-pressed=true]{border-color:var(--accent);font-weight:600}
+  .opt[aria-pressed=true] b{background:var(--accent);color:#fff}
+  .scale .opt{min-height:48px}
+  .q input{width:100%;min-height:52px;font-size:17px;padding:10px 14px;border:2px solid #fff;border-radius:14px;background:#fff;color:var(--ink)}
+  .nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}
+  .nav .primary{width:auto;padding:10px 26px}
+  </style>
+  <section id="quiz" hidden>
+    <div class="progress"><span id="pText">1 / 12</span><div class="track"><i id="pBar" style="width:0%"></i></div></div>
+    <div class="card q" id="qCard">
+      <p class="lbl" id="qLabel"></p>
+      <h2 id="qText"></h2>
+      <div id="qBody"></div>
+      <div class="nav">
+        <button id="back" class="link" type="button">← Geri</button>
+        <button id="next" class="primary" type="button" hidden>İleri</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Sonuç -->
+  <style>
+  .result h2{font-size:26px}
+  .matches{display:grid;gap:12px;margin:16px 0}
+  .match{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center;padding:16px;border-radius:16px;background:var(--tint)}
+  .match .pct{grid-row:span 2;font-size:34px;font-weight:800;color:var(--brand-2);font-variant-numeric:tabular-nums;line-height:1}
+  .match .pct small{font-size:16px}
+  .match .who{font-size:19px;font-weight:700}
+  .match:first-child{background:#fff4ec}
+  .match:first-child .pct{color:#c2410c}
+  .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .tags span{padding:2px 10px;border-radius:999px;background:#fff;font-size:13px;color:var(--muted)}
+  .wait{padding:18px;border-radius:16px;background:var(--tint);color:var(--muted)}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:6px}
+  </style>
+  <section id="result" class="card result" hidden>
+    <h2 id="rTitle">Sana en çok benzeyenler</h2>
+    <p class="muted" id="rSub">Cevaplarına göre sınıftaki en yakın eşlerin. Diğerleri cevapladıkça liste güncellenir.</p>
+    <div id="matches" class="matches"></div>
+    <div class="actions">
+      <span class="muted" id="rCount"></span>
+      <button id="edit" class="ghost" type="button">Cevaplarımı düzenle</button>
+    </div>
+  </section>
+
+  <p class="err" id="status" role="status">Yükleniyor…</p>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+  const CFG = window.HARITA_CONFIG || {};
+  const COHORT = (new URLSearchParams(location.search).get('c') || CFG.defaultCohort || 'DA12').slice(0, 20);
+  const TINTS = ['#eaf2fb', '#e8f6f3', '#fff1e6', '#fdecef', '#eef0fb', '#f1f7e8'];
+  const KEY = 'anket:' + COHORT;
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  let sb, uid, questions = [], isOpen = true;
+  let state = { name: '', answers: {}, step: 0 };
+  let pollTimer = null;
+
+  const show = id => ['intro', 'quiz', 'result'].forEach(s => { $(s).hidden = s !== id; });
+  const status = (msg = '') => { $('status').textContent = msg; };
+  const saveDraft = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+  const loadDraft = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+
+  // ---------- giriş
+  function validIntro() {
+    const ok = $('name').value.trim().length >= 3 && $('consent').checked;
+    $('start').disabled = !ok;
+    return ok;
+  }
+  $('name').addEventListener('input', validIntro);
+  $('consent').addEventListener('change', validIntro);
+  $('name').addEventListener('keydown', e => { if (e.key === 'Enter' && validIntro()) $('start').click(); });
+  $('start').addEventListener('click', () => {
+    state.name = $('name').value.trim().replace(/\s+/g, ' ');
+    state.step = 0;
+    saveDraft();
+    renderQuestion();
+  });
+
+  // ---------- sorular
+  function renderQuestion() {
+    show('quiz');
+    const q = questions[state.step];
+    const total = questions.length;
+    $('pText').textContent = `${state.step + 1} / ${total}`;
+    $('pBar').style.width = (100 * state.step / total) + '%';
+    $('qCard').style.background = TINTS[state.step % TINTS.length];
+    $('qLabel').textContent = q.label;
+    $('qText').textContent = q.text;
+    $('back').style.visibility = state.step === 0 ? 'hidden' : 'visible';
+    const cur = state.answers[q.id];
+
+    if (q.kind === 'text') {
+      $('qBody').innerHTML = `<input id="txt" maxlength="80" autocomplete="off" placeholder="${q.id === 'song' ? 'ör. Bohemian Rhapsody – Queen' : 'Yazmak için dokun'}">`;
+      const inp = $('txt');
+      inp.value = cur || '';
+      $('next').hidden = false;
+      const upd = () => { $('next').textContent = inp.value.trim() ? 'İleri' : 'Geç'; };
+      upd();
+      inp.addEventListener('input', upd);
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('next').click(); } });
+      setTimeout(() => inp.focus({ preventScroll: true }), 50);
+    } else {
+      const letters = 'ABCDEFG';
+      $('qBody').innerHTML = `<div class="opts ${q.kind === 'scale' ? 'scale' : ''}">` + q.options.map((o, i) =>
+        `<button type="button" class="opt" data-v="${esc(o)}" aria-pressed="${o === cur}"><b>${q.kind === 'scale' ? i + 1 : letters[i]}</b>${esc(o)}</button>`).join('') + '</div>';
+      $('next').hidden = !cur;
+      $('next').textContent = 'İleri';
+    }
+  }
+
+  $('qBody').addEventListener('click', e => {
+    const b = e.target.closest('.opt');
+    if (!b) return;
+    const q = questions[state.step];
+    state.answers[q.id] = b.dataset.v;
+    saveDraft();
+    document.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', x === b));
+    setTimeout(advance, 260);
+  });
+  $('next').addEventListener('click', () => {
+    const q = questions[state.step];
+    if (q.kind === 'text') {
+      const v = $('txt').value.trim();
+      if (v) state.answers[q.id] = v; else delete state.answers[q.id];
+      saveDraft();
+    }
+    advance();
+  });
+  $('back').addEventListener('click', () => { if (state.step > 0) { state.step--; saveDraft(); renderQuestion(); } });
+
+  function advance() {
+    if (state.step < questions.length - 1) { state.step++; saveDraft(); renderQuestion(); }
+    else submit();
+  }
+
+  // ---------- kaydet
+  async function submit() {
+    $('pBar').style.width = '100%';
+    status('Kaydediliyor…');
+    const p = await sb.from('participants').upsert({ cohort: COHORT, voter_id: uid, full_name: state.name }, { onConflict: 'cohort,voter_id' });
+    if (p.error) { status('Kaydedilemedi: ' + p.error.message); return; }
+    const rows = Object.entries(state.answers)
+      .filter(([id]) => questions.some(q => q.id === id))
+      .map(([question_id, value]) => ({ cohort: COHORT, voter_id: uid, question_id, value }));
+    const a = await sb.from('answers').upsert(rows, { onConflict: 'cohort,voter_id,question_id' });
+    if (a.error) { status('Cevaplar kaydedilemedi: ' + a.error.message); return; }
+    // boş bırakılan metin sorularının eski cevabını sil
+    const skipped = questions.filter(q => q.kind === 'text' && !state.answers[q.id]).map(q => q.id);
+    if (skipped.length) await sb.from('answers').delete().eq('cohort', COHORT).eq('voter_id', uid).in('question_id', skipped);
+    status('');
+    showResult();
+  }
+
+  // ---------- sonuç
+  async function loadMatches() {
+    const [m, c] = await Promise.all([
+      sb.rpc('my_matches', { p_cohort: COHORT }),
+      sb.rpc('survey_count', { p_cohort: COHORT }),
+    ]);
+    if (m.error) { status('Eşleşmeler alınamadı: ' + m.error.message); return; }
+    const list = m.data || [];
+    $('rCount').textContent = c.error ? '' : `Şu ana kadar ${c.data} kişi cevapladı`;
+    $('matches').innerHTML = list.length ? list.map(x => `
+      <div class="match">
+        <span class="pct">%${x.score}</span>
+        <span class="who">${esc(x.full_name)}</span>
+        <div class="tags">${(x.common || []).length ? x.common.map(t => `<span>${esc(t)}</span>`).join('') : '<span>Farklılıklarınız sizi tamamlıyor</span>'}</div>
+      </div>`).join('')
+      : '<div class="wait">Henüz eşleşecek kadar kişi yok. Diğerleri cevapladıkça burası kendiliğinden dolacak.</div>';
+  }
+  function showResult() {
+    show('result');
+    $('rTitle').textContent = `${state.name.split(' ')[0]}, sana en çok benzeyenler`;
+    $('edit').hidden = !isOpen;
+    loadMatches();
+    clearInterval(pollTimer);
+    pollTimer = setInterval(loadMatches, 8000);
+  }
+  $('edit').addEventListener('click', () => {
+    clearInterval(pollTimer);
+    state.step = 0;
+    saveDraft();
+    $('name').value = state.name;
+    validIntro();
+    show('intro');
+  });
+
+  // ---------- başlat
+  async function init() {
+    if (!CFG.supabaseUrl || !CFG.supabaseKey || !window.supabase) { status('Bağlantı ayarları eksik (config.js).'); return; }
+    sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
+
+    let { data: { session } } = await sb.auth.getSession();
+    if (!session) {
+      const r = await sb.auth.signInAnonymously();
+      if (r.error) { status('Giriş yapılamadı: ' + r.error.message); return; }
+      session = r.data.session;
+    }
+    uid = session.user.id;
+
+    const co = await sb.from('cohorts').select('name,title,is_open,survey_id').eq('code', COHORT).maybeSingle();
+    if (co.error) { status('Oturum okunamadı: ' + co.error.message); return; }
+    if (!co.data) { status(`"${COHORT}" adlı bir oturum bulunamadı.`); return; }
+    isOpen = co.data.is_open;
+    $('cohortName').textContent = co.data.name || COHORT;
+    document.title = 'Tanışalım · ' + (co.data.name || COHORT);
+
+    const qs = await sb.from('questions').select('id,ord,text,label,kind,options').eq('survey_id', co.data.survey_id).order('ord');
+    if (qs.error || !qs.data.length) { status('Sorular yüklenemedi' + (qs.error ? ': ' + qs.error.message : '.')); return; }
+    questions = qs.data;
+    $('introText').textContent = `${questions.length} kısa soru, yaklaşık 2 dakika. Sonunda sınıfta sana en çok benzeyen kişileri göreceksin.`;
+
+    // daha önce gönderdiyse sonucu göster
+    const me = await sb.from('participants').select('full_name').eq('cohort', COHORT).eq('voter_id', uid).maybeSingle();
+    if (me.data) {
+      const mine = await sb.from('answers').select('question_id,value').eq('cohort', COHORT).eq('voter_id', uid);
+      state = { name: me.data.full_name, answers: Object.fromEntries((mine.data || []).map(r => [r.question_id, r.value])), step: 0 };
+      status('');
+      showResult();
+      return;
+    }
+    if (!isOpen) { status('Bu anket kapandı.'); return; }
+
+    const d = loadDraft();
+    if (d && d.name) state = { name: d.name, answers: d.answers || {}, step: Math.min(d.step || 0, questions.length - 1) };
+    status('');
+    if (state.name && Object.keys(state.answers).length) renderQuestion();
+    else { $('name').value = state.name; validIntro(); show('intro'); }
+  }
+
+  init();
+}
+</script>
+</body>
+</html>
