@@ -124,6 +124,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
   </section>
 
   <p class="err" id="status" role="status">Yükleniyor…</p>
+  <button id="retry" class="primary" type="button" hidden>Tekrar dene</button>
 </main>
 
 <script src="config.js"></script>
@@ -240,22 +241,56 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
   }
 
   // ---------- kaydet
+  // Bir isteği en fazla 4 kez dener: 0 / 1,5 / 3 / 5 sn bekleyerek. Her denemeden önce oturumu tazeler.
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function withRetry(label, fn) {
+    const waits = [0, 1500, 3000, 5000];
+    let last;
+    for (let i = 0; i < waits.length; i++) {
+      if (waits[i]) { status(`${label} (tekrar deneniyor ${i + 1}/${waits.length})…`); await sleep(waits[i]); }
+      try {
+        await sb.auth.getSession();                       // süresi dolmuşsa yeniler
+        const r = await fn();
+        if (!r.error) return r;
+        last = r.error;
+      } catch (e) { last = e; }
+    }
+    throw last;
+  }
+
+  let saving = false;
   async function submit() {
+    if (saving) return;
+    saving = true;
+    $('retry').hidden = true;
     $('pBar').style.width = '100%';
     status('Kaydediliyor…');
-    const p = await sb.from('participants').upsert({ cohort: COHORT, voter_id: uid, full_name: state.name }, { onConflict: 'cohort,voter_id' });
-    if (p.error) { status('Kaydedilemedi: ' + p.error.message); return; }
-    const rows = Object.entries(state.answers)
-      .filter(([id]) => questions.some(q => q.id === id))
-      .map(([question_id, value]) => ({ cohort: COHORT, voter_id: uid, question_id, value }));
-    const a = await sb.from('answers').upsert(rows, { onConflict: 'cohort,voter_id,question_id' });
-    if (a.error) { status('Cevaplar kaydedilemedi: ' + a.error.message); return; }
-    // boş bırakılan metin sorularının eski cevabını sil
-    const skipped = questions.filter(q => (q.kind === 'text' || q.kind === 'choice_text') && !state.answers[q.id]).map(q => q.id);
-    if (skipped.length) await sb.from('answers').delete().eq('cohort', COHORT).eq('voter_id', uid).in('question_id', skipped);
-    status('');
-    showResult();
+    try {
+      await withRetry('Kaydediliyor', () =>
+        sb.from('participants').upsert({ cohort: COHORT, voter_id: uid, full_name: state.name }, { onConflict: 'cohort,voter_id' }));
+      const rows = Object.entries(state.answers)
+        .filter(([id]) => questions.some(q => q.id === id))
+        .map(([question_id, value]) => ({ cohort: COHORT, voter_id: uid, question_id, value }));
+      await withRetry('Cevaplar kaydediliyor', () =>
+        sb.from('answers').upsert(rows, { onConflict: 'cohort,voter_id,question_id' }));
+      // Kayıt gerçekten oluştu mu? Sunucudan geri oku.
+      const chk = await withRetry('Kontrol ediliyor', () =>
+        sb.from('answers').select('question_id', { count: 'exact', head: true }).eq('cohort', COHORT).eq('voter_id', uid));
+      if ((chk.count || 0) < rows.length) throw new Error('Cevapların bir kısmı kaydedilmedi');
+      // boş bırakılan metin sorularının eski cevabını sil (başarısız olursa önemli değil)
+      const skipped = questions.filter(q => (q.kind === 'text' || q.kind === 'choice_text') && !state.answers[q.id]).map(q => q.id);
+      if (skipped.length) await sb.from('answers').delete().eq('cohort', COHORT).eq('voter_id', uid).in('question_id', skipped);
+      saving = false;
+      status('');
+      showResult();
+    } catch (e) {
+      saving = false;
+      status('Kaydedilemedi. Cevapların bu telefonda duruyor, kaybolmadı. Birkaç saniye sonra "Tekrar dene"ye bas.');
+      $('retry').hidden = false;
+      console.warn('kayıt hatası', e);
+    }
   }
+  $('retry').addEventListener('click', submit);
 
   // ---------- sonuç
   async function loadMatches() {
@@ -335,8 +370,9 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
 
     // daha önce gönderdiyse sonucu göster
     const me = await sb.from('participants').select('full_name').eq('cohort', COHORT).eq('voter_id', uid).maybeSingle();
-    if (me.data) {
-      const mine = await sb.from('answers').select('question_id,value').eq('cohort', COHORT).eq('voter_id', uid);
+    const mineRes = me.data ? await sb.from('answers').select('question_id,value').eq('cohort', COHORT).eq('voter_id', uid) : null;
+    if (me.data && mineRes && !mineRes.error && (mineRes.data || []).length) {
+      const mine = mineRes;
       state = { name: me.data.full_name, answers: Object.fromEntries((mine.data || []).map(r => [r.question_id, r.value])), step: 0 };
       status('');
       showResult();
